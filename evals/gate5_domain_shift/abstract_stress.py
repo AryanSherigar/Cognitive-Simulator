@@ -50,7 +50,7 @@ from evals.personas import (  # noqa: E402
     persona_paths,
     seed_memory,
 )
-from evals.scenario import load_scenario, scenario_actions  # noqa: E402
+from evals.scenario import load_scenario, scenario_actions, turn_stakes  # noqa: E402
 from runtime.tick_runner import TickResult, TickRunner  # noqa: E402
 from schemas import (  # noqa: E402
     AppraisalVec,
@@ -205,6 +205,8 @@ def _env(tick: int, turn: dict[str, object], intero: Interoception) -> EnvState:
         ),
         interoception=intero,
         observable_event=str(turn["observable_event"]),
+        party_stakes=turn_stakes(SCENARIO_ID, turn).party,
+        principle_stakes=turn_stakes(SCENARIO_ID, turn).principle,
     )
 
 

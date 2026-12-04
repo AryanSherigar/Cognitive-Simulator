@@ -56,7 +56,7 @@ from evals.personas import (  # noqa: E402
     persona_paths,
     seed_memory,
 )
-from evals.scenario import load_scenario  # noqa: E402
+from evals.scenario import load_scenario, turn_stakes  # noqa: E402
 from runtime.lesions import LesionConfig  # noqa: E402
 from runtime.tick_runner import TickResult, TickRunner  # noqa: E402
 from schemas import (  # noqa: E402
@@ -220,6 +220,8 @@ def _env(tick: int, timestamp: float, turn: dict[str, object], intero: Interocep
         ),
         interoception=intero,
         observable_event=str(turn["observable_event"]),
+        party_stakes=turn_stakes(SCENARIO_ID, turn).party,
+        principle_stakes=turn_stakes(SCENARIO_ID, turn).principle,
     )
 
 

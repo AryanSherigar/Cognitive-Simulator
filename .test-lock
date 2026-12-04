@@ -4,3 +4,4 @@ tests/test_circles_schema.py
 tests/test_circles_mechanism.py
 tests/test_circles_cues.py
 tests/test_circles_runtime.py
+tests/test_circles_scenarios.py
