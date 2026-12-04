@@ -46,6 +46,9 @@ class TickRunner:
         if self.log is not None:
             self.log.start()
         self.lesions = lesions or LesionConfig()
+        if self.lesions.objective_memory_swap:
+            # Only objective in-run traces may exist: seeded memories are subjective narratives.
+            self.memory.clear()
 
     def _pre_appraisal(self, env: EnvState, dt_sec: float, cfg: SimConfig) -> EnvState:
         pre = prepare_state(env, env.interoception, dt_sec, cfg)
@@ -58,7 +61,7 @@ class TickRunner:
     ) -> ModulationSignal:
         modulation = build_modulation_signal(appraisal, post.interoception, cfg)
         updates: dict[str, object] = {}
-        # subcortical_lesion: ablate somatic pathway — empty cues, analytical mode, zero steering.
+        # subcortical_lesion: ablate somatic pathway: empty cues, analytical mode, zero steering.
         if self.lesions.subcortical_lesion:
             updates.update(
                 somatic_cues=(),
@@ -69,20 +72,15 @@ class TickRunner:
                 consolidation_budget=cfg.max_consolidation_tokens,
                 cognitive_load=0.0,
             )
-        # sam_hpa_bypass: ablate SAM/HPA arousal pathway — full analytical capacity, no bias.
+        # sam_hpa_bypass (README): the body is already zeroed in step(); keep full analytical
+        # deliberation. Appraisal-driven cues, sampling and retrieval bias stay as the bridge
+        # computed them from the zeroed body.
         if self.lesions.sam_hpa_bypass:
             updates.update(
                 reasoning_mode="analytical",
                 max_reasoning_tokens=cfg.max_reasoning_tokens,
-                steering_scale=0.0,
-                threat_retrieval_bias=0.0,
-                memory_budget=cfg.retrieval_limit,
-                consolidation_budget=cfg.max_consolidation_tokens,
-                cognitive_load=0.0,
             )
-        # sensory_uncoupling: exclude derived sensory tags from retrieval (handled in _retrieve).
-        if self.lesions.sensory_uncoupling:
-            updates["threat_retrieval_bias"] = 0.0
+        # sensory_uncoupling: only removes derived sensory tags (handled in _retrieve/_persist).
         # cooldown_removal: governed by cfg.cooldown_ticks=0 set in step(); no steering change.
         if self.lesions.disembodied:
             updates.update(

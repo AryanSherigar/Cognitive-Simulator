@@ -32,6 +32,9 @@ class MemoryStore:
             raise ValueError(f"duplicate trace_id {trace.trace_id!r}")
         self._traces.append(trace)
 
+    def clear(self) -> None:
+        self._traces = []
+
     def get(self, trace_id: str) -> MemoryTrace | None:
         return next((trace for trace in self._traces if trace.trace_id == trace_id), None)
 

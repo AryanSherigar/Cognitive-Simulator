@@ -35,7 +35,6 @@ def _check_lesion_invariants(name: str, result: TickResult) -> None:
             f"sam_hpa_bypass did not clamp hormones: {intero}"
         )
         assert result.modulation.reasoning_mode == "analytical"
-        assert result.modulation.threat_retrieval_bias == 0.0
     if name == "subcortical_lesion":
         assert result.modulation.somatic_cues == ()
         assert result.modulation.reasoning_mode == "analytical"

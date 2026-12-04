@@ -11,5 +11,5 @@ class LesionConfig(BaseModel):
     cooldown_removal: bool = False
     # Gate 3 control arm: same prompt template and code path, but no body and no memory —
     # interoception zeroed, fixed neutral modulation (analytical, full budget, no cues,
-    # default temperature), and nothing retrieved. Only the embodiment pathway differs.
+    # base temperature, i.e. what a calm embodied agent gets at load 0), and nothing retrieved. Only the embodiment pathway differs.
     disembodied: bool = False
