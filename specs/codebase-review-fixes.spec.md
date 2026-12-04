@@ -89,12 +89,16 @@ replaces every `model_copy(update=...)` on wire models and SimConfig.
 - Mock is plumbing-only: tests assert structure and invariants, never behavioural rates.
 - Gate 1 adds compliance-band (0.60-0.70) and overload-compression checks (`not_evaluable` if
   no overload). No scenario/rate changes.
+- Gate 2 cooldown check uses `repeat_retrieval_rate` (share of ticks retrieving a trace also
+  retrieved on the previous tick), expected higher under cooldown_removal than baseline; mechanism
+  checks require baseline repeat rate 0 and full thought budget on every sam_hpa_bypass turn
+  (refined during implementation: compliance rate cannot show a retrieval loop).
 - Every gate: `--n-seeds`, bootstrap CI on headline rates; default output `evals/output/<gate>/`.
 - Stale reports moved to `evals/archive/` with README (producing commit, schema, superseded).
 - `GroundTruthLog.start()` truncates; logs allostatic_load. Somatic similarity includes
   allostatic_load (6 dims, normalised by sqrt(6)).
 - thought_trace stays soft-capped; telemetry adds `budget_ratio = produced / budget`.
-- MemoryStore: `load(path)`, gates snapshot to `<output>/memory/<persona>.json`; `append`
+- MemoryStore: `load(path)`, gates snapshot each run's final store to `<output>/memory/seed-<seed>/<name>.json` (refined during implementation so seed replicates do not overwrite each other); `append`
   raises on duplicate trace_id; retrieval marks by trace_id set.
 - CI: GitHub Actions on push/PR, Python 3.11 and 3.13: ruff, mypy src, pytest, every mock gate
   non-strict.
@@ -147,7 +151,7 @@ replaces every `model_copy(update=...)` on wire models and SimConfig.
 | AC-22 | SimConfig validators | unit | each of 4 bad combos raises `ValidationError` |
 | AC-23 | validated_copy rejects bad override | unit | `validated_copy(signal, min_p=0.9)` raises |
 | AC-24 | Consolidation prompt content | unit | contains mode + sensation text; no digits from interoception; no emotion words list |
-| AC-25 | Memory persistence round-trip | unit | snapshot then `MemoryStore.load` yields equal traces; gate writes `memory/persona_01.json` |
+| AC-25 | Memory persistence round-trip | unit | snapshot then `MemoryStore.load` yields equal traces; gate writes `memory/seed-<seed>/persona_01.json` |
 | AC-26 | Duplicate trace_id rejected | unit | second append raises `ValueError` |
 | AC-27 | Gate 1 checks | integration | report has `compliance_band` and `overload_compression` with status in GateStatus; mock overload -> `not_evaluable` |
 | AC-28 | n-seeds + CI on all gates | integration | each gate `run(n_seeds=2)` reports `Interval` with low <= point <= high |
