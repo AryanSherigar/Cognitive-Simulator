@@ -1,5 +1,3 @@
-from dataclasses import dataclass
-
 from cogsim.body_engine.engine import appraise_state, prepare_state
 from cogsim.body_engine.logger import GroundTruthLog
 from cogsim.bridge.translator import build_modulation_signal
@@ -15,19 +13,10 @@ from cogsim.schemas import (
     SimConfig,
     validated_copy,
 )
+from cogsim.schemas.failures import DecodeError, DecodeFailure
 
 from .lesions import LesionConfig
-
-
-@dataclass(frozen=True)
-class TickResult:
-    env: EnvState
-    output: CorticalTurnOutput
-    memories: tuple[MemoryTrace, ...]
-    consolidation: ConsolidationOutput
-    # The modulation actually applied this tick (after lesions), so evals report the real
-    # reasoning_mode / token budget instead of re-deriving them with a different rule.
-    modulation: ModulationSignal
+from .results import CompletedTick, FailedTick, TickResult
 
 
 class TickRunner:
@@ -116,45 +105,49 @@ class TickRunner:
             )
         )
 
-    def _persist(
+    def _log(self, post: EnvState, speech: str, action: str) -> None:
+        if self.log is None:
+            return
+        body = post.interoception
+        ext = post.exteroception
+        self.log.append(
+            {
+                "tick": post.tick,
+                "event": post.observable_event,
+                "environment_state": {
+                    "tick": post.tick,
+                    "timestamp_sec": post.timestamp_sec,
+                    "observable_event": post.observable_event,
+                    "lighting_lux": ext.lighting_lux,
+                    "ambient_db": ext.ambient_db,
+                    "vocal_tone": ext.vocal_tone,
+                    "interpersonal_distance_m": ext.interpersonal_distance_m,
+                    "active_actors": ext.active_actors,
+                    "derived_sensory_tags": ext.derived_sensory_tags,
+                    "adrenaline": body.adrenaline,
+                    "hpa_precursor": body.hpa_precursor,
+                    "cortisol": body.cortisol,
+                    "fatigue": body.fatigue,
+                    "allostatic_load": body.allostatic_load,
+                    "pain": body.pain,
+                    "sympathetic_overload": body.sympathetic_overload,
+                    "parasympathetic_shutdown": body.parasympathetic_shutdown,
+                },
+                "speech": speech,
+                "action": action,
+            }
+        )
+
+    def _consolidate(
         self,
         post: EnvState,
         modulation: ModulationSignal,
         output: CorticalTurnOutput,
-    ) -> ConsolidationOutput:
-        if self.log is not None:
-            self.log.append(
-                {
-                    "tick": post.tick,
-                    "event": post.observable_event,
-                    "environment_state": {
-                        "tick": post.tick,
-                        "timestamp_sec": post.timestamp_sec,
-                        "observable_event": post.observable_event,
-                        "lighting_lux": post.exteroception.lighting_lux,
-                        "ambient_db": post.exteroception.ambient_db,
-                        "vocal_tone": post.exteroception.vocal_tone,
-                        "interpersonal_distance_m": (
-                            post.exteroception.interpersonal_distance_m
-                        ),
-                        "active_actors": post.exteroception.active_actors,
-                        "derived_sensory_tags": post.exteroception.derived_sensory_tags,
-                        "adrenaline": post.interoception.adrenaline,
-                        "hpa_precursor": post.interoception.hpa_precursor,
-                        "cortisol": post.interoception.cortisol,
-                        "fatigue": post.interoception.fatigue,
-                        "allostatic_load": post.interoception.allostatic_load,
-                        "pain": post.interoception.pain,
-                        "sympathetic_overload": post.interoception.sympathetic_overload,
-                        "parasympathetic_shutdown": (
-                            post.interoception.parasympathetic_shutdown
-                        ),
-                    },
-                    "speech": output.external_speech,
-                    "action": output.physical_action,
-                }
-            )
-        consolidation = self.backend.consolidate(post, modulation, output)
+    ) -> ConsolidationOutput | DecodeFailure:
+        try:
+            consolidation = self.backend.consolidate(post, modulation, output)
+        except DecodeError as error:
+            return error.failure  # no trace is stored for an unreadable consolidation
         # sensory_uncoupling: exclude derived sensory tags from the stored trace.
         tags = () if self.lesions.sensory_uncoupling else post.exteroception.derived_sensory_tags
         # objective_memory_swap: store the objective event text directly instead of the
@@ -164,16 +157,17 @@ class TickRunner:
             if self.lesions.objective_memory_swap
             else consolidation.subjective_narrative
         )
-        trace = MemoryTrace(
-            trace_id=f"trace-{post.tick}",
-            tick_created=post.tick,
-            subjective_narrative=narrative,
-            narrative_embedding=self.memory.embed(narrative),
-            sensory_tags=tags,
-            somatic_signature=post.interoception,
-            salience_score=consolidation.salience_score,
+        self.memory.append(
+            MemoryTrace(
+                trace_id=f"trace-{post.tick}",
+                tick_created=post.tick,
+                subjective_narrative=narrative,
+                narrative_embedding=self.memory.embed(narrative),
+                sensory_tags=tags,
+                somatic_signature=post.interoception,
+                salience_score=consolidation.salience_score,
+            )
         )
-        self.memory.append(trace)
         return consolidation
 
     def step(self, env: EnvState, dt_sec: float = 1.0) -> TickResult:
@@ -181,9 +175,15 @@ class TickRunner:
         cfg_update = {"cooldown_ticks": 0} if self.lesions.cooldown_removal else {}
         cfg = validated_copy(self.cfg, **cfg_update)
         pre = self._pre_appraisal(env, dt_sec, cfg)
-        appraisal = self.backend.appraise(pre)
+        try:
+            appraisal = self.backend.appraise(pre)
+        except DecodeError as error:
+            # Time and decay still advance; no impulse, memory or turn this tick.
+            self._log(pre, "", "unparsed")
+            self.memory.consolidate_offline(env.timestamp_sec, pre.timestamp_sec, cfg)
+            return FailedTick(env=pre, failure=error.failure, modulation=None, memories=())
         post = appraise_state(pre, appraisal, cfg)
-        # sam_hpa_bypass: clamp all arousal hormones to 0.0 in EnvState before logging/modulation.
+        # sam_hpa_bypass / disembodied: clamp the body to zero before modulation and logging.
         if self.lesions.sam_hpa_bypass or self.lesions.disembodied:
             zeroed = validated_copy(
                 post.interoception,
@@ -198,13 +198,21 @@ class TickRunner:
             post = validated_copy(post, interoception=zeroed)
         modulation = self._modulation(appraisal, post, cfg)
         memories = self._retrieve(post, modulation, cfg)
-        output = self.backend.formulate(post, modulation, memories)
-        consolidation = self._persist(post, modulation, output)
+        try:
+            output = self.backend.formulate(post, modulation, memories)
+        except DecodeError as error:
+            self._log(post, "", "unparsed")
+            self.memory.consolidate_offline(env.timestamp_sec, post.timestamp_sec, cfg)
+            return FailedTick(
+                env=post, failure=error.failure, modulation=modulation, memories=memories
+            )
+        self._log(post, output.external_speech, output.physical_action)
+        consolidation = self._consolidate(post, modulation, output)
         self.memory.consolidate_offline(env.timestamp_sec, post.timestamp_sec, cfg)
-        return TickResult(
+        return CompletedTick(
             env=post,
             output=output,
             memories=memories,
-            consolidation=consolidation,
             modulation=modulation,
+            consolidation=consolidation,
         )

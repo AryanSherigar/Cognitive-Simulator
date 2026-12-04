@@ -56,7 +56,10 @@ def test_live_backend_constrains_action_to_scenario_enum(monkeypatch) -> None:
         steering_scale=0.0,
         threat_retrieval_bias=0.0,
     )
-    with pytest.raises(ValueError):  # off-enum action is rejected, not silently accepted
+    from cogsim.runtime.results import DecodeError
+
+    # off-enum action is rejected (after retries), not silently accepted
+    with pytest.raises(DecodeError, match="not in"):
         backend.formulate(initial_state(), signal, ())
     action_schema = schemas[0]["properties"]["physical_action"]  # type: ignore[index]
     assert action_schema["enum"] == list(actions)

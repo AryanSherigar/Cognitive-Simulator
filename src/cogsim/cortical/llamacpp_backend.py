@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol, cast
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from cogsim.schemas import (
     AppraisalVec,
@@ -16,6 +16,7 @@ from cogsim.schemas import (
     RecallOutput,
     SimConfig,
 )
+from cogsim.schemas.failures import CorticalCall, DecodeError, DecodeFailure
 
 from .prompt_builder import PromptAssembler
 
@@ -100,6 +101,7 @@ class LlamaCppBackend:
         persona_prefix: str = "",
         cfg: SimConfig | None = None,
         action_space: tuple[str, ...] = (),
+        seed: int = 0,
         **kwargs: object,
     ) -> None:
         try:
@@ -108,17 +110,36 @@ class LlamaCppBackend:
             raise RuntimeError("Install the live extra with `uv sync --extra live`") from exc
         library = cast(_LlamaModule, module)
         kwargs.setdefault("n_ctx", 4096)
-        self._client = library.Llama(model_path, **kwargs)
+        self._client = library.Llama(model_path, seed=seed, **kwargs)
         self._grammar_factory = library.LlamaGrammar
+        self.model_path = model_path
+        self.reset(persona_prefix, cfg or SimConfig(), action_space, seed)
+
+    def reset(
+        self, persona_prefix: str, cfg: SimConfig, action_space: tuple[str, ...], seed: int
+    ) -> None:
+        """Start a new run on the already-loaded model: new persona, empty history."""
         self._persona_prefix = persona_prefix
-        self._cfg = cfg or SimConfig()
+        self._cfg = cfg
+        self._seed = seed
         self._dialogue_history: list[str] = []
         self._last_prefix = b""
-        self.model_path = model_path
         # When set, decoding can only emit one of these actions (no keyword parsing needed).
         self._action_space = tuple(action_space)
         # Every normalization of model output is recorded here for telemetry.
         self.validation_events: list[ValidationEvent] = []
+
+    @property
+    def persona_prefix(self) -> str:
+        return self._persona_prefix
+
+    @property
+    def action_space(self) -> tuple[str, ...]:
+        return self._action_space
+
+    @property
+    def dialogue_history(self) -> tuple[str, ...]:
+        return tuple(self._dialogue_history)
 
     # ── helpers ──────────────────────────────────────────────────────────────
 
@@ -159,7 +180,7 @@ class LlamaCppBackend:
 
     def _call(
         self,
-        call: str,
+        call: CorticalCall,
         system_prompt: str,
         user_prompt: str,
         model: type[BaseModel],
@@ -169,17 +190,47 @@ class LlamaCppBackend:
         max_chars: dict[str, int] | None = None,
         enums: dict[str, tuple[str, ...]] | None = None,
     ) -> BaseModel:
-        response = self._client.create_chat_completion(
-            messages=(
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ),
-            grammar=self._grammar(model, max_chars, enums),
-            temperature=temperature,
-            max_tokens=max_tokens,
-            min_p=min_p,
-        )
-        content, finish_reason = _read_choice(response)
+        """One structured call, retried ``decode_retries`` times on undecodable output."""
+        attempts = self._cfg.decode_retries + 1
+        content, error = "", ""
+        for attempt in range(attempts):
+            # Attempt 0 keeps the model's own RNG stream; retries use a distinct, fixed seed.
+            seed_kwargs: dict[str, object] = (
+                {} if attempt == 0 else {"seed": self._seed + attempt}
+            )
+            response = self._client.create_chat_completion(
+                messages=(
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ),
+                grammar=self._grammar(model, max_chars, enums),
+                temperature=temperature,
+                max_tokens=max_tokens,
+                min_p=min_p,
+                **seed_kwargs,
+            )
+            content, finish_reason = _read_choice(response)
+            try:
+                return self._decode(call, content, finish_reason, max_tokens, model, enums)
+            except (
+                json.JSONDecodeError,
+                ValidationError,
+                TruncatedOutputError,
+                OutOfRangeOutputError,
+                ValueError,
+            ) as exc:
+                error = f"{type(exc).__name__}: {exc}"
+        raise DecodeError(DecodeFailure(call, content, error, attempts))
+
+    def _decode(
+        self,
+        call: CorticalCall,
+        content: str,
+        finish_reason: str | None,
+        max_tokens: int,
+        model: type[BaseModel],
+        enums: dict[str, tuple[str, ...]] | None,
+    ) -> BaseModel:
         if finish_reason == "length":
             raise TruncatedOutputError(
                 f"{call}: output hit max_tokens={max_tokens} before the JSON closed"
@@ -188,6 +239,9 @@ class LlamaCppBackend:
         raw: object = json.loads(content, strict=False)
         if isinstance(raw, dict):
             self._normalize(call, cast(dict[str, object], raw))
+            for field, options in (enums or {}).items():
+                if raw.get(field) not in options:
+                    raise ValueError(f"{call}: {field}={raw.get(field)!r} not in {options}")
         return model.model_validate(raw)
 
     def count_tokens(self, text: str) -> int:
@@ -237,10 +291,6 @@ class LlamaCppBackend:
             enums={"physical_action": self._action_space} if self._action_space else None,
         )
         output = cast(CorticalTurnOutput, result)
-        if self._action_space and output.physical_action not in self._action_space:
-            raise ValueError(
-                f"formulate: physical_action={output.physical_action!r} not in action space"
-            )
         self._dialogue_history.extend(
             (f"event={env.observable_event}", f"speech={output.external_speech}")
         )

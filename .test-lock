@@ -5,3 +5,4 @@ tests/test_memory_store.py
 tests/test_ground_truth_log.py
 tests/test_lesions.py
 tests/test_offline_consolidation.py
+tests/test_decode_failures.py

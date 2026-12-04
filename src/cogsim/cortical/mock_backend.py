@@ -17,6 +17,13 @@ class MockCorticalBackend:
         self._random = random.Random(seed)
         self._cfg = cfg or SimConfig()
 
+    def reset(
+        self, persona_prefix: str, cfg: SimConfig, action_space: tuple[str, ...], seed: int
+    ) -> None:
+        del persona_prefix, action_space
+        self._random = random.Random(seed)
+        self._cfg = cfg
+
     def appraise(self, env: EnvState) -> AppraisalVec:
         event = env.observable_event.lower()
         threat = 0.85 if any(word in event for word in ("bypass", "alarm", "urgent")) else 0.2

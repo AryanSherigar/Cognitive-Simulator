@@ -87,6 +87,9 @@ class SimConfig(BaseModel):
     # How to treat appraisal/salience scores outside [0, 1]: "rescale" maps 0-5/0-10/0-100
     # scales into [0, 1] (and records the event); "reject" raises.
     out_of_range_policy: Literal["rescale", "reject"] = "rescale"
+    # Extra attempts after a cortical call returns undecodable output (bad JSON, truncation,
+    # schema violation); the turn is then recorded as a typed DecodeFailure.
+    decode_retries: int = Field(default=2, ge=0)
 
     @model_validator(mode="after")
     def _ranges_are_ordered(self) -> Self:
