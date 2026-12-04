@@ -152,4 +152,4 @@ def test_llama_recall_uses_only_stored_narrative(monkeypatch) -> None:
     assert out.recalled_account == "the board flickered"
     assert "I kept my head while the board went red." in prompts[0]
     assert env.observable_event not in prompts[0]  # never the objective log
-    assert "at most 120 tokens" in prompts[0]
+    assert f"at most {SimConfig().recall_max_tokens} tokens" in prompts[0]

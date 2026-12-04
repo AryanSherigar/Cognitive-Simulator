@@ -46,7 +46,7 @@ class CompletedTick:
 @dataclass(frozen=True)
 class FailedTick:
     kind: Literal["failed"]
-    env: EnvState                       # t- state, tick/time advanced
+    env: EnvState                       # latest valid state: t- if appraise failed, t+ if formulate failed
     failure: DecodeFailure              # call in {"appraise", "formulate"}
     modulation: ModulationSignal | None # None iff appraise failed
     memories: tuple[MemoryTrace, ...]
@@ -129,7 +129,7 @@ replaces every `model_copy(update=...)` on wire models and SimConfig.
 | AC-4 | Effect below minimum fails | unit | rate delta 0.04 -> `failed`/`no_effect`; 0.06 in right direction -> `passed` |
 | AC-5 | GT log idempotent across reruns | integration | Gate 1 twice into same tmp dir -> persona_01 log has 6 lines, includes `allostatic_load` |
 | AC-6 | Model loaded once per gate | unit (fake llama) | factory call count == 1 for Gate 2 over 2 personas x 2 conditions |
-| AC-7 | Shared byte prefix | unit (fake llama) | appraise, formulate, consolidate, recall prompts for one tick share identical system prompt and start with `persona + history` |
+| AC-7 | Shared byte prefix | unit (fake llama) | all four calls share one system prompt; appraise, formulate and consolidate start with `persona + history`; recall starts with `persona` only and never contains event text (refined during implementation: history holds objective events, which recall must not see) |
 | AC-8 | Retry then typed failure | unit | fake returns bad JSON 3x -> `FailedTick.failure.attempts == 3`; bad then good -> `CompletedTick` |
 | AC-9 | Failed appraise advances time | unit | `FailedTick.env.tick == prev+1`, `timestamp == prev+dt`, hormones == `step_decay` result |
 | AC-10 | Failed formulate skips memory + history | unit | store size unchanged; backend history unchanged |

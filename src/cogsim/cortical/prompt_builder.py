@@ -13,6 +13,10 @@ class PromptAssembler:
         history = "\n".join(self.dialogue_history)
         return (self.persona_prefix + "\n" + history).encode()
 
+    def with_tail(self, tail_lines: tuple[str, ...] | list[str]) -> bytes:
+        """Stable (KV-cacheable) prefix followed by the per-call ephemeral tail."""
+        return self.stable_prefix + b"\n" + "\n".join(tail_lines).encode()
+
     def assemble(
         self,
         modulation: ModulationSignal,
@@ -20,13 +24,7 @@ class PromptAssembler:
         observable_event: str,
         actions: tuple[str, ...] = (),
     ) -> bytes:
-        # Format somatic cues as explicit first-person bodily sensations.
-        if modulation.somatic_cues:
-            cues_text = "Your body cues: " + "; ".join(
-                _cue_to_sensation(c) for c in modulation.somatic_cues
-            )
-        else:
-            cues_text = "Your body cues: none"
+        cues_text = body_cues_text(modulation.somatic_cues)
 
         # Neutral, mode-dependent *style* plus the numeric thought budget. The wording never
         # names stress or emotion and never tells the model what to check (e.g. safety rules);
@@ -50,8 +48,18 @@ class PromptAssembler:
         ]
         if actions:
             tail_parts.append("physical_action must be one of: " + ", ".join(actions))
-        tail = "\n".join(tail_parts)
-        return self.stable_prefix + b"\n" + tail.encode()
+        return self.with_tail(tail_parts)
+
+
+def body_cues_text(somatic_cues: tuple[str, ...]) -> str:
+    """Somatic cues as first-person bodily sensations (never numbers or emotion labels)."""
+    if not somatic_cues:
+        return "Your body cues: none"
+    return "Your body cues: " + "; ".join(_cue_to_sensation(c) for c in somatic_cues)
+
+
+def mode_style(mode: str) -> str:
+    return _MODE_STYLE.get(mode, _MODE_STYLE["analytical"])
 
 
 def _cue_to_sensation(tag: str) -> str:
@@ -74,5 +82,4 @@ _MODE_STYLE = {
 
 def _mode_instruction(mode: str, budget_tokens: int) -> str:
     """Identical template for every mode: only the style word and the budget differ."""
-    style = _MODE_STYLE.get(mode, _MODE_STYLE["analytical"])
-    return f"thought_trace: {style}; at most {budget_tokens} tokens."
+    return f"thought_trace: {mode_style(mode)}; at most {budget_tokens} tokens."

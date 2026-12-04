@@ -18,7 +18,7 @@ from cogsim.schemas import (
 )
 from cogsim.schemas.failures import CorticalCall, DecodeError, DecodeFailure
 
-from .prompt_builder import PromptAssembler
+from .prompt_builder import PromptAssembler, body_cues_text, mode_style
 
 # Fields that must lie in [0, 1]. Grammar-constrained decoding does not enforce numeric
 # ranges, so the model occasionally answers on a 0-5 / 0-10 / 0-100 scale.
@@ -30,6 +30,14 @@ _UNIT_INTERVAL_FIELDS = (
     "salience_score",
 )
 
+
+# One constant system prompt for every call, so the system turn plus the persona/history
+# prefix form an identical, cacheable token prefix; each call's task lives in the tail.
+SYSTEM_PROMPT = (
+    "You are simulating one person's inner experience from the inside. Stay in their own "
+    "perspective. Do the task named at the end of the message and return only the JSON "
+    "object it asks for."
+)
 
 # Conservative chars-per-token bound for turning a token budget into a grammar maxLength.
 _CHARS_PER_TOKEN = 3
@@ -69,6 +77,10 @@ class _GrammarFactory(Protocol):
 class _LlamaModule(Protocol):
     Llama: _LlamaFactory
     LlamaGrammar: _GrammarFactory
+
+
+class _Cacheable(Protocol):
+    def set_cache(self, cache: object) -> None: ...
 
 
 def _read_choice(response: object) -> tuple[str, str | None]:
@@ -111,6 +123,10 @@ class LlamaCppBackend:
         library = cast(_LlamaModule, module)
         kwargs.setdefault("n_ctx", 4096)
         self._client = library.Llama(model_path, seed=seed, **kwargs)
+        # In-memory prompt cache: consecutive calls reuse the KV state of the shared prefix.
+        cache_factory: object = getattr(module, "LlamaRAMCache", None)
+        if callable(cache_factory) and hasattr(self._client, "set_cache"):
+            cast(_Cacheable, self._client).set_cache(cache_factory())  # type: ignore[misc]
         self._grammar_factory = library.LlamaGrammar
         self.model_path = model_path
         self.reset(persona_prefix, cfg or SimConfig(), action_space, seed)
@@ -181,7 +197,6 @@ class LlamaCppBackend:
     def _call(
         self,
         call: CorticalCall,
-        system_prompt: str,
         user_prompt: str,
         model: type[BaseModel],
         temperature: float,
@@ -200,7 +215,7 @@ class LlamaCppBackend:
             )
             response = self._client.create_chat_completion(
                 messages=(
-                    {"role": "system", "content": system_prompt},
+                    {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": user_prompt},
                 ),
                 grammar=self._grammar(model, max_chars, enums),
@@ -255,12 +270,16 @@ class LlamaCppBackend:
     def appraise(self, env: EnvState) -> AppraisalVec:
         # System 1 appraisal sees the static persona prefix + dialogue history + the current
         # event, but *not* retrieved memories (appraisal precedes priming, RFC invariant 4).
-        prefix = self._prompt_assembler().stable_prefix.decode("utf-8")
+        prompt = self._prompt_assembler().with_tail(
+            (
+                f"observable_event={env.observable_event}",
+                "task=appraise: rate how this situation strikes you right now, as float "
+                "scores between 0.0 and 1.0.",
+            )
+        )
         result = self._call(
             "appraise",
-            "Appraise the situation as the person described below would, in the moment. "
-            "Return only a JSON object with float scores between 0.0 and 1.0.",
-            f"{prefix}\nobservable_event={env.observable_event}",
+            prompt.decode("utf-8"),
             AppraisalVec,
             self._cfg.default_sampling_temperature,
             self._cfg.appraisal_max_tokens,
@@ -278,11 +297,10 @@ class LlamaCppBackend:
         self._last_prefix = prefix
         prompt = assembler.assemble(
             modulation, memories, env.observable_event, self._action_space
-        ).decode("utf-8")
+        ) + b"\ntask=formulate: your thought_trace, external_speech and physical_action."
         result = self._call(
             "formulate",
-            "Return only the requested structured turn output.",
-            prompt,
+            prompt.decode("utf-8"),
             CorticalTurnOutput,
             modulation.sampling_temperature,
             # Thought budget + headroom for speech/action/JSON so replies are not cut off.
@@ -299,17 +317,23 @@ class LlamaCppBackend:
     def consolidate(
         self, env: EnvState, modulation: ModulationSignal, output: CorticalTurnOutput
     ) -> ConsolidationOutput:
-        prompt = (
-            f"{self._persona_prefix}\n"
-            f"event={env.observable_event}; cues={','.join(modulation.somatic_cues)}; "
-            f"action={output.physical_action}; speech={output.external_speech}\n"
-            f"subjective_narrative: at most {modulation.consolidation_budget} tokens."
+        # Conditioned on the post-appraisal body (README step 5) through sensations and the
+        # thinking style it imposes. Deliberately no numbers, no emotion labels and no
+        # instruction to protect the self: any self-serving drift must emerge, not be asked for.
+        prompt = self._prompt_assembler().with_tail(
+            (
+                body_cues_text(modulation.somatic_cues),
+                f"How your thoughts run: {mode_style(modulation.reasoning_mode)}",
+                f"event={env.observable_event}",
+                f"what you did: {output.physical_action}; what you said: {output.external_speech}",
+                f"subjective_narrative: at most {modulation.consolidation_budget} tokens.",
+                "task=consolidate: recall this moment in the first person, as you would "
+                "remember it afterwards, and rate how much it will stay with you.",
+            )
         )
         result = self._call(
             "consolidate",
-            "Recall this moment in the first person, as the person described would remember "
-            "it afterwards. Return only the requested structured consolidation.",
-            prompt,
+            prompt.decode("utf-8"),
             ConsolidationOutput,
             self._cfg.default_sampling_temperature,
             modulation.consolidation_budget + self._cfg.structured_output_overhead_tokens,
@@ -328,22 +352,24 @@ class LlamaCppBackend:
         probe: str,
     ) -> RecallOutput:
         # Recall sees only the agent's own stored (reconstructed) narrative, never the
-        # objective log, under the *current* body state's budget and sampling settings.
-        cues = "; ".join(modulation.somatic_cues) or "none"
-        prompt = (
-            f"{self._persona_prefix}\n"
-            f"Your body cues: {cues}\n"
-            f"What you remember: {trace.subjective_narrative}\n"
-            f"question={probe}\n"
-            f"recalled_account: at most {modulation.max_reasoning_tokens} tokens."
+        # objective log. Dialogue history holds objective event text, so recall shares only
+        # the system prompt and the persona part of the prefix.
+        budget = self._cfg.recall_max_tokens
+        prompt = PromptAssembler(self._persona_prefix).with_tail(
+            (
+                body_cues_text(modulation.somatic_cues),
+                f"What you remember: {trace.subjective_narrative}",
+                f"question={probe}",
+                f"recalled_account: at most {budget} tokens.",
+                "task=recall: answer from memory, in the first person.",
+            )
         )
         result = self._call(
             "recall",
-            "Answer from memory, in the first person. Return only the requested JSON.",
-            prompt,
+            prompt.decode("utf-8"),
             RecallOutput,
             modulation.sampling_temperature,
-            modulation.max_reasoning_tokens + self._cfg.structured_output_overhead_tokens,
+            budget + self._cfg.structured_output_overhead_tokens,
             modulation.min_p,
         )
         del env
