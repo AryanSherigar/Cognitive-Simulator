@@ -4,8 +4,14 @@ from pathlib import Path
 
 
 class GroundTruthLog:
+    """Objective event log: append-only within a run, truncated when a run starts."""
+
     def __init__(self, path: Path) -> None:
         self._path = path
+
+    def start(self) -> None:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._path.write_text("", encoding="utf-8")
 
     def append(self, event: Mapping[str, object]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)

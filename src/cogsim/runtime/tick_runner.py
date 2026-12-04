@@ -43,6 +43,8 @@ class TickRunner:
         self.cfg = cfg or SimConfig()
         self.memory = memory or MemoryStore()
         self.log = log
+        if self.log is not None:
+            self.log.start()
         self.lesions = lesions or LesionConfig()
 
     def _pre_appraisal(self, env: EnvState, dt_sec: float, cfg: SimConfig) -> EnvState:
@@ -143,6 +145,7 @@ class TickRunner:
                         "hpa_precursor": post.interoception.hpa_precursor,
                         "cortisol": post.interoception.cortisol,
                         "fatigue": post.interoception.fatigue,
+                        "allostatic_load": post.interoception.allostatic_load,
                         "pain": post.interoception.pain,
                         "sympathetic_overload": post.interoception.sympathetic_overload,
                         "parasympathetic_shutdown": (
