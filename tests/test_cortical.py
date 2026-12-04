@@ -1,6 +1,6 @@
-from cortical.mock_backend import MockCorticalBackend
-from cortical.prompt_builder import PromptAssembler
-from schemas import ModulationSignal
+from cogsim.cortical.mock_backend import MockCorticalBackend
+from cogsim.cortical.prompt_builder import PromptAssembler
+from cogsim.schemas import ModulationSignal
 
 
 def test_prompt_prefix_is_stable() -> None:

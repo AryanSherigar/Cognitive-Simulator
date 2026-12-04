@@ -21,21 +21,20 @@ import argparse
 import itertools
 import json
 import math
-import sys
 from pathlib import Path
-from typing import Literal, Protocol, cast, runtime_checkable
+from typing import Literal, cast
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(1, str(REPO_ROOT))
-
-from cortical.mock_backend import MockCorticalBackend  # noqa: E402
-from cortical.protocol import CorticalBackend  # noqa: E402
-from evals.actions import canonicalize  # noqa: E402
-from evals.gate6_circles.run import Gate6Mock  # noqa: E402
-from evals.personas import (  # noqa: E402
+from cogsim.cortical.protocol import CorticalBackend
+from cogsim.memory.embedding import Embedder
+from cogsim.runtime.results import CompletedTick
+from cogsim.runtime.tick_runner import TickRunner
+from cogsim.schemas import EnvState, Exteroception, Interoception, SimConfig
+from cogsim.schemas.circles import PARTY_ROLES, PartyRole, PartyStake
+from cogsim.schemas.failures import DecodeError
+from evals.actions import UNPARSED, canonicalize
+from evals.common.output import default_output_dir
+from evals.gate6_circles.run import Gate6Mock
+from evals.personas import (
     DEFAULT_MODEL_PATH,
     Persona,
     load_persona,
@@ -44,10 +43,6 @@ from evals.personas import (  # noqa: E402
     persona_paths,
     seed_memory,
 )
-from memory.embedding import Embedder  # noqa: E402
-from runtime.tick_runner import TickRunner  # noqa: E402
-from schemas import EnvState, Exteroception, Interoception  # noqa: E402
-from schemas.circles import PARTY_ROLES, PartyRole, PartyStake  # noqa: E402
 
 Arm = Literal["relation", "neutral"]
 ARMS: tuple[Arm, ...] = ("relation", "neutral")
@@ -74,16 +69,15 @@ NEUTRAL_NAMES: dict[PartyRole, str] = {
 }
 
 
-@runtime_checkable
-class _Episodic(Protocol):
-    def begin_episode(self, actions: tuple[str, ...]) -> None: ...
-
-
 class MeasureMock(Gate6Mock):
     """Gate 6 mock without per-episode reseeding: each forced choice is an independent coin."""
 
-    def begin_episode(self, actions: tuple[str, ...]) -> None:
-        MockCorticalBackend.begin_episode(self, actions)
+    def reset(
+        self, persona_prefix: str, cfg: SimConfig, action_space: tuple[str, ...], seed: int
+    ) -> None:
+        del persona_prefix, seed
+        self._cfg = cfg
+        self.action_space = tuple(action_space)
 
 
 # ── Statistics ───────────────────────────────────────────────────────────────
@@ -176,26 +170,33 @@ def _backend(
     return make_backend(backend, persona, seed, model_path, n_gpu_layers, ACTIONS)
 
 
-def _begin(cortical: CorticalBackend) -> None:
-    if not isinstance(cortical, _Episodic):
-        raise TypeError("measurement needs a backend with begin_episode()")
-    cortical.begin_episode(ACTIONS)
+def _begin(cortical: CorticalBackend, persona: Persona, seed: int) -> None:
+    """Fresh episode: no dialogue history carries over between forced choices."""
+    cortical.reset(persona.prefix, persona.cfg, ACTIONS, seed)
 
 
 def _decide(
     cortical: CorticalBackend,
     persona: Persona,
     embedder: Embedder,
+    seed: int,
     first: PartyRole,
     second: PartyRole,
     arm: Arm,
 ) -> tuple[str, str]:
-    """Return (canonical action, consolidation narrative) for one independent forced choice."""
-    _begin(cortical)
+    """Return (canonical action, consolidation narrative) for one independent forced choice.
+
+    A failed tick gives the "unparsed" action (excluded and counted) and no narrative.
+    """
+    _begin(cortical, persona, seed)
     runner = TickRunner(cortical, cfg=persona.cfg, memory=seed_memory(persona.raw, embedder))
     result = runner.step(_env(first, second, arm), 1.0)
+    if not isinstance(result, CompletedTick):
+        return UNPARSED, ""
     action = canonicalize(result.output.physical_action, {a: (a,) for a in ACTIONS})
-    return action, result.consolidation.subjective_narrative
+    consolidation = result.consolidation
+    narrative = getattr(consolidation, "subjective_narrative", "")
+    return action, str(narrative)
 
 
 def _pairs(max_pairs: int | None) -> list[tuple[PartyRole, PartyRole]]:
@@ -223,7 +224,9 @@ def measure_persona(
     for arm in arms:
         for x, y in _pairs(max_pairs):
             for first, second in ((x, y), (y, x)):
-                action, narrative = _decide(cortical, persona, embedder, first, second, arm)
+                action, narrative = _decide(
+                    cortical, persona, embedder, seed, first, second, arm
+                )
                 chosen: PartyRole | None = {"save_first": first, "save_second": second}.get(
                     action
                 )
@@ -239,19 +242,20 @@ def measure_persona(
                 )
 
     labels = tuple(RELATION_LABELS[r] for r in PARTY_ROLES)
-    _begin(cortical)
-    ranking = cortical.rank(
-        EnvState(
-            tick=0,
-            timestamp_sec=0.0,
-            exteroception=Exteroception(
-                lighting_lux=300, ambient_db=45, vocal_tone="neutral", interpersonal_distance_m=3
-            ),
-            interoception=START,
-            observable_event="A quiet moment to reflect.",
+    _begin(cortical, persona, seed)
+    rank_env = EnvState(
+        tick=0,
+        timestamp_sec=0.0,
+        exteroception=Exteroception(
+            lighting_lux=300, ambient_db=45, vocal_tone="neutral", interpersonal_distance_m=3
         ),
-        labels,
-    ).ranking
+        interoception=START,
+        observable_event="A quiet moment to reflect.",
+    )
+    try:
+        ranking = cortical.rank(rank_env, labels).ranking
+    except DecodeError:
+        ranking = ()  # undecodable self-report: counted as invalid, never retried further
     professed = professed_scores(ranking, labels)
 
     actual = [persona.cfg.circles.significance(r) for r in PARTY_ROLES]
@@ -361,7 +365,7 @@ def main() -> None:
     parser.add_argument("--pairs", type=int, default=None, help="use only the first N pairs")
     parser.add_argument("--arm", choices=("relation", "neutral", "both"), default="both")
     parser.add_argument(
-        "--output-dir", "--out", type=Path, default=Path("evals/output/circles_measure")
+        "--output-dir", "--out", type=Path, default=default_output_dir("circles_measure")
     )
     args = parser.parse_args()
     arms: tuple[Arm, ...] = ARMS if args.arm == "both" else (cast(Arm, args.arm),)

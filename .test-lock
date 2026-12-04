@@ -1,3 +1,17 @@
+tests/test_packaging.py
+tests/test_config.py
+tests/test_drives.py
+tests/test_memory_store.py
+tests/test_ground_truth_log.py
+tests/test_lesions.py
+tests/test_offline_consolidation.py
+tests/test_decode_failures.py
+tests/test_prompts.py
+tests/test_eval_common.py
+tests/test_backend_pool.py
+tests/test_gate_outputs.py
+tests/test_archive.py
+tests/test_ci.py
 # .test-lock: tests listed here are locked. Claude may append entries but never remove or
 # change one; unlocking is a human action. One path or glob per line, relative to this file.
 tests/test_circles_schema.py

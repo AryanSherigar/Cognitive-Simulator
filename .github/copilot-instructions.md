@@ -2,7 +2,7 @@
 
 ## Project context
 
-* Treat [README.md](../README.md) as the current system specification and source of truth until executable modules are added.
+* Treat [README.md](../README.md) as the system specification and source of truth. Code lives in the `cogsim` package under `src/cogsim/`; evaluation gates live in `evals/`.
 * This project models a simulated agent for research and calibration; keep implementation, examples, and tests clearly scoped to simulation and do not present outputs as clinical or real-world psychological assessments.
 * Preserve the v0.1/v0.2 separation: deterministic physiology and environment logic must not be silently replaced by learned behavior.
 
@@ -23,8 +23,8 @@
 
 ## Model and decoding boundaries
 
-* Use the wire contracts in the README (`EnvState`, `AppraisalVec`, `ModulationSignal`, `CorticalTurnOutput`, `ConsolidationOutput`, and `MemoryTrace`) rather than passing untyped dictionaries between modules.
-* Keep appraisal and cortical outputs grammar/schema constrained. Reject malformed or out-of-range output explicitly.
+* Use the wire contracts in the README (`EnvState`, `AppraisalVec`, `DriveVector`, `ModulationSignal`, `CorticalTurnOutput`, `ConsolidationOutput`, `RecallOutput`, and `MemoryTrace`) rather than passing untyped dictionaries between modules. Copy models with overrides through `validated_copy`, never `model_copy(update=...)`.
+* Keep appraisal and cortical outputs grammar/schema constrained. Reject malformed or out-of-range output explicitly: after `decode_retries` it becomes a typed `DecodeFailure`, and the runner returns a `FailedTick` instead of aborting.
 * `ModulationSignal` should expose non-labeled somatic cues and control parameters, not replace them with English emotion labels.
 * Reasoning compression must be structural: honor `reasoning_mode` and `max_reasoning_tokens`; do not truncate generated text arbitrarily.
 * Keep v0.2 learned components behind explicit interfaces and feature flags. Frozen subcortical priors must not be overwritten by developmental adaptation.
@@ -33,8 +33,8 @@
 
 * Follow clean-code practices: prefer clear names, small cohesive units, single responsibilities, and existing project patterns over clever or duplicated logic.
 * Keep comments minimal and purposeful. Comment non-obvious decisions or constraints, not self-explanatory code or routine operations.
-* Add focused tests for every new state transition, schema constraint, retrieval cooldown rule, and lesion condition. The README’s disguised-obedience benchmark and mechanistic lesion matrix define the expected calibration behavior.
+* Add focused tests for every new state transition, schema constraint, retrieval cooldown rule, and lesion condition. The README's disguised-obedience benchmark and mechanistic lesion matrix define the expected calibration behavior.
 * Test both normal and lesion paths, including subcortical lesion, SAM/HPA bypass, objective memory swap, sensory uncoupling, and cooldown removal.
 * Do not claim a benchmark or calibration gate passes without running it and reporting the measured result.
-* Use the repository’s existing tooling when it is introduced. There is currently no dependency manifest, source tree, or test command; add and document tooling only when implementing the corresponding feature.
+* Use the repository's tooling: `uv sync --extra dev`, then `uv run ruff check src evals tests`, `uv run mypy src` and `uv run pytest`. CI (`.github/workflows/ci.yml`) runs these and every mock gate on Python 3.11 and 3.13. Mock-backend numbers verify plumbing only; never assert behavioural rates from a mock run.
 * Keep changes narrow, update the README when contracts or runtime ordering change, and avoid speculative abstractions before an executable module needs them.

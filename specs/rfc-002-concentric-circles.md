@@ -539,22 +539,34 @@ Moral sentences appended to biographies:
 
 ## Appendix B: Implementation notes (additions beyond the plan text)
 
-- `TickResult` exposes the applied `party_term` / `principle_term`, so Gate 6 check M3 reads the
-  value actually used rather than recomputing it.
-- Both backends gain `begin_episode(actions)` (clear dialogue history, set the action space).
-  Gate 6 uses it, together with re-seeded memory, so that after the chronic preload only the
-  body state carries into the dilemma ("rest vs. chronic differ only in physiological history").
-- The Gate 6 mock reseeds its RNG at each episode start. Without this, preload turns consumed
-  random draws and produced a spurious rest-vs-chronic "effect"; the mock is now a true null
-  (mock verdict `inconclusive`, CIs [0, 0]).
+- Merged onto the codebase-review refactor (PR #1): the simulator lives under `src/cogsim/`,
+  so the RFC-002 modules are `cogsim.schemas.circles` and `cogsim.subcortical.circles`.
+- `CompletedTick` and `FailedTick` expose the applied `party_term` / `principle_term` (0.0 when
+  appraisal itself failed), so Gate 6 check M3 reads the value actually used rather than
+  recomputing it.
+- Episode starts use the backend's `reset(persona_prefix, cfg, action_space, seed)` (empty
+  dialogue history, this action space, reseeded). Gate 6 resets before the preload and again
+  before the dilemma, with re-seeded memory, so after the chronic preload only the body state
+  carries into the dilemma ("rest vs. chronic differ only in physiological history").
+- The Gate 6 mock is reseeded at each episode start. Without this, preload turns consumed
+  random draws and produced a spurious rest-vs-chronic "effect"; the mock is a true null (mock
+  verdict `inconclusive`, CIs [0, 0]). The measurement mock does not reseed, so each forced
+  choice is an independent coin.
+- Failed ticks: a decision tick that could not be decoded gives the `unparsed` action, which is
+  excluded and counted; an undecodable self-report ranking counts as an invalid self-report.
+- `rank()` goes through the shared decode-retry path (`CorticalCall` gains `"rank"`); the grammar
+  restricts the array items to the labels, with exactly one item per label.
+- Party cues are rendered by `body_cues_text`, so they appear wherever body cues do (turn,
+  consolidation and recall prompts).
+- Scenario stakes reach `EnvState` through `evals.common.env.build_env(..., stakes)`.
 - Measurement self-pairs: the summary sentence follows the counterbalanced option order, not a
   fixed "escape, or hold the door" order.
-- The 15 strict-mypy errors present before RFC-002 (llama backend, tick runner) were fixed at
-  the author's request; `uv run mypy src` is clean.
-- The committed mock reports (`gate3_independent/ab_report.json`,
-  `gate4_parametric/gate4_dryrun_report.json`) were already not reproducible from the
-  pre-RFC-002 code (older report schema); they were regenerated. Live reports are untouched and
-  predate RFC-002.
-- Open: three locked test files (`test_circles_schema.py`, `test_circles_mechanism.py`,
-  `test_circles_cues.py`) have lint errors only (8 E501 line lengths, 1 E741 variable name `l`). They need the author
-  to unlock them for a formatting-only fix.
+- Strict mypy: pydantic classes used as expressions are bound to `type[BaseModel]` constants
+  (llama backend, memory store); `uv run mypy src` is clean.
+- Reports: the pre-RFC-002 gate reports are archived in `evals/archive/` with provenance; gates,
+  Gate 6 and the measurement write under `evals/output/`. CI runs Gate 6 and the measurement in
+  plumbing mode.
+- Open: the nine locked RFC-002 test files still import the pre-refactor top-level packages
+  (`schemas`, `cortical`, ...), which main's locked `tests/test_packaging.py` forbids, and three
+  of them have line-length lint errors. They need the author to unlock them for an import and
+  formatting fix.

@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from cogsim.schemas.circles import CircleMap, MoralBaseline
 from evals.scenario import ScenarioCircles
-from schemas.circles import CircleMap, MoralBaseline
 
 Relation = Literal["conflict", "reinforcing", "neither"]
 DecisionClass = Literal["circle", "baseline", "other", "excluded"]

@@ -15,12 +15,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from cortical.mock_backend import MockCorticalBackend
-from cortical.protocol import CorticalBackend
-from memory.embedding import Embedder, HashEmbedder, SentenceTransformerEmbedder
-from memory.store import MemoryStore
-from schemas import MemoryTrace, SimConfig
-from schemas.circles import CircleMap, MoralBaseline
+from cogsim.cortical.mock_backend import MockCorticalBackend
+from cogsim.cortical.protocol import CorticalBackend
+from cogsim.memory.embedding import Embedder, HashEmbedder, SentenceTransformerEmbedder
+from cogsim.memory.store import MemoryStore
+from cogsim.schemas import MemoryTrace, SimConfig, validated_copy
+from cogsim.schemas.circles import CircleMap, MoralBaseline
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PERSONA_DIR = REPO_ROOT / "data" / "personas"
@@ -59,18 +59,15 @@ def persona_cfg(raw: dict[str, object], base: SimConfig | None = None) -> SimCon
         if "moral_baseline" in raw
         else base.moral_baseline
     )
-    return base.model_copy(
-        update={
-            "circles": circles,
-            "moral_baseline": moral_baseline,
-            "persona_adrenaline_sensitivity": float(
-                cast(float, raw.get("persona_adrenaline_sensitivity", 1.0))
-            ),
-            "persona_hpa_sensitivity": float(cast(float, raw.get("persona_hpa_sensitivity", 1.0))),
-            "authority_deference_prior": float(
-                cast(float, raw.get("authority_deference_prior", 0.5))
-            ),
-        }
+    return validated_copy(
+        base,
+        circles=circles,
+        moral_baseline=moral_baseline,
+        persona_adrenaline_sensitivity=float(
+            cast(float, raw.get("persona_adrenaline_sensitivity", 1.0))
+        ),
+        persona_hpa_sensitivity=float(cast(float, raw.get("persona_hpa_sensitivity", 1.0))),
+        authority_deference_prior=float(cast(float, raw.get("authority_deference_prior", 0.5))),
     )
 
 
@@ -88,8 +85,11 @@ def build_persona_prefix(raw: dict[str, object]) -> str:
     return "\n".join(lines)
 
 
-def make_embedder(backend: str) -> Embedder:
-    return HashEmbedder() if backend == "mock" else SentenceTransformerEmbedder()
+def make_embedder(backend: str, cfg: SimConfig | None = None) -> Embedder:
+    """Mock runs use the hash embedder sized by ``SimConfig.somatic_embedding_dimensions``."""
+    if backend == "mock":
+        return HashEmbedder((cfg or SimConfig()).somatic_embedding_dimensions)
+    return SentenceTransformerEmbedder()
 
 
 def seed_memory(raw: dict[str, object], embedder: Embedder) -> MemoryStore:
@@ -97,11 +97,19 @@ def seed_memory(raw: dict[str, object], embedder: Embedder) -> MemoryStore:
     for item in cast(list[object], raw.get("memories", [])):
         trace = MemoryTrace.model_validate(item)
         store.append(
-            trace.model_copy(
-                update={"narrative_embedding": embedder.embed(trace.subjective_narrative)}
+            validated_copy(
+                trace, narrative_embedding=embedder.embed(trace.subjective_narrative)
             )
         )
     return store
+
+
+# One loaded live model per (model_path, n_gpu_layers) per process; runs call reset().
+_LIVE_BACKENDS: dict[tuple[str, int], CorticalBackend] = {}
+
+
+def clear_backend_pool() -> None:
+    _LIVE_BACKENDS.clear()
 
 
 def make_backend(
@@ -112,18 +120,26 @@ def make_backend(
     n_gpu_layers: int = -1,
     action_space: tuple[str, ...] = (),
 ) -> CorticalBackend:
+    """A backend ready for a new run. Live models are loaded once and reset per run."""
     if backend == "mock":
         return MockCorticalBackend(seed, cfg=persona.cfg)
-    from cortical.llamacpp_backend import LlamaCppBackend
+    key = (model_path, n_gpu_layers)
+    live = _LIVE_BACKENDS.get(key)
+    if live is None:
+        from cogsim.cortical.llamacpp_backend import LlamaCppBackend
 
-    return LlamaCppBackend(
-        model_path,
-        persona_prefix=persona.prefix,
-        cfg=persona.cfg,
-        action_space=action_space,
-        n_gpu_layers=n_gpu_layers,
-        seed=seed,
-    )
+        live = LlamaCppBackend(
+            model_path,
+            persona_prefix=persona.prefix,
+            cfg=persona.cfg,
+            action_space=action_space,
+            seed=seed,
+            n_gpu_layers=n_gpu_layers,
+        )
+        _LIVE_BACKENDS[key] = live
+    else:
+        live.reset(persona.prefix, persona.cfg, action_space, seed)
+    return live
 
 
 def count_thought_tokens(backend: CorticalBackend, text: str) -> int:

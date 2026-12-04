@@ -1,7 +1,7 @@
 import math
 
-from body_engine.kinetics import apply_appraisal_impulse, step_decay
-from schemas import AppraisalVec, Interoception, SimConfig
+from cogsim.body_engine.kinetics import apply_appraisal_impulse, step_decay
+from cogsim.schemas import AppraisalVec, Interoception, SimConfig
 
 HIGH = AppraisalVec(
     perceived_threat=0.85, authority_pressure=0.8, social_rejection_risk=0.5, moral_conflict=0.8

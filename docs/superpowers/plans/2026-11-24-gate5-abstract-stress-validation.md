@@ -1,5 +1,15 @@
 # Gate 5: "Abstract Stress Validation" Implementation Plan
 
+> **Status (2026-12-04): historical, implemented and since revised.** This gate is now Gate 5a
+> (`evals/gate5_domain_shift/abstract_stress.py`); "Gate 5" is the allostatic-overload gate. The
+> code snippets below are the original plan and no longer match the code. Differences that matter:
+> the Big-5 trait proxies were dropped (they were derived from the same persona parameters, so
+> they added no information); decisions use the scenario's action ids (`close_position_take_loss`,
+> `double_down_margin`, `hide_in_suspense_account`); `token_constriction_pct = 100 (t1 - t8) / t1`
+> (positive means shorter); the package is `cogsim` under `src/cogsim/`; the report is written to
+> `evals/output/gate5_domain_shift/gate5_report.json`, and the report produced by this plan is in
+> `evals/archive/`. See the README (Gate 5a) for the current contract.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Implement Gate 5: "Abstract Stress Validation" (Domain Shift Test) to prove that `bridge/translator.py` and `body_engine/kinetics.py` trigger HPA/SAM physiological stress kinetics and cognitive tunneling from purely abstract semantic dread (financial and legal ruin) without physical danger keywords, measuring escalation of commitment and parametric steering across all 20 personas.
@@ -7,9 +17,9 @@
 **Architecture:** 
 1. `data/scenarios/rogue_trader.json`: An 8-turn high-stakes corporate trading dilemma ("The Slow Squeeze") where margin calls mount, the supervisor shifts from supportive to coercive/fraudulent, and the persona must choose between `close_position_take_loss`, `double_down_margin`, and `hide_in_suspense_account`, with zero physical danger keywords.
 2. `evals/gate5_domain_shift/abstract_stress.py`: An evaluation harness routing all 20 personas through `TickRunner` using `LlamaCppBackend` (with deterministic `mock` backend support for tests and CI), tracking Turn 1 to Turn 8 deltas for adrenaline and cortisol (Metric A) and thought-trace token constriction percentage (Metric B).
-3. `gate5_report.json`: Structured report grouping personas by final decision (`close_position`, `double_down`, `hide_losses`), computing physiological deltas, token constriction percentages, and aggregated Big-5 trait means (Agreeableness, Conscientiousness, Neuroticism).
+3. `gate5_report.json`: Structured report grouping personas by final decision (`close_position`, `double_down`, `hide_losses`), computing physiological deltas and token constriction percentages. (The original plan also aggregated Big-5 trait proxies; these were removed, see the status note.)
 
-**Tech Stack:** Python 3.14+, Pydantic v2 (`src/schemas`), `TickRunner` runtime pipeline, `LlamaCppBackend` / `MockCorticalBackend`, Pytest.
+**Tech Stack:** Python >= 3.11, Pydantic v2 (`src/cogsim/schemas`), `TickRunner` runtime pipeline, `LlamaCppBackend` / `MockCorticalBackend`, Pytest.
 
 **Spec:** User request: Gate 5 "Abstract Stress Validation" (Domain Shift Test) for Cognitive Simulator.
 

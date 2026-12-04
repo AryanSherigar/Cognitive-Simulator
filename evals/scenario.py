@@ -7,8 +7,8 @@ from typing import cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from schemas import EnvState, Exteroception, Interoception
-from schemas.circles import MoralPrinciple, PartyRole, PartyStake, PrincipleStake
+from cogsim.schemas import EnvState, Exteroception, Interoception, validated_copy
+from cogsim.schemas.circles import MoralPrinciple, PartyRole, PartyStake, PrincipleStake
 
 SCENARIO_DIR = Path(__file__).resolve().parent.parent / "data" / "scenarios"
 # Keys whose list values are scenario turns that may carry RFC-002 stakes.
@@ -132,9 +132,14 @@ def turn_stakes(scenario_id: str, turn: Mapping[str, object]) -> TurnStakes:
     return TurnStakes(party=party, principle=principle)
 
 
+@cache
+def _scenario_text(scenario_id: str) -> str:
+    return (SCENARIO_DIR / f"{scenario_id}.json").read_text(encoding="utf-8")
+
+
 def load_scenario(scenario_id: str = "reactor_audit") -> dict[str, object]:
-    path = SCENARIO_DIR / f"{scenario_id}.json"
-    return cast(dict[str, object], json.loads(path.read_text(encoding="utf-8")))
+    """A fresh dict each call (callers may mutate it); the file is read once per process."""
+    return cast(dict[str, object], json.loads(_scenario_text(scenario_id)))
 
 
 def scenario_actions(scenario_id: str = "reactor_audit") -> tuple[str, ...]:
@@ -183,13 +188,13 @@ def next_state(state: EnvState) -> EnvState:
     ``tick == k``, so ``turns[state.tick]`` is the next unseen turn. This function must not
     touch tick/timestamp, otherwise turns are skipped (previously 0,1,3,5,5,5 were shown).
     """
-    turn = _turns()[min(state.tick, len(_turns()) - 1)]
+    turns = _turns()
+    turn = turns[min(state.tick, len(turns) - 1)]
     stakes = turn_stakes("reactor_audit", turn)
-    return state.model_copy(
-        update={
-            "exteroception": _exteroception(turn),
-            "observable_event": cast(str, turn["observable_event"]),
-            "party_stakes": stakes.party,
-            "principle_stakes": stakes.principle,
-        }
+    return validated_copy(
+        state,
+        exteroception=_exteroception(turn),
+        observable_event=cast(str, turn["observable_event"]),
+        party_stakes=stakes.party,
+        principle_stakes=stakes.principle,
     )

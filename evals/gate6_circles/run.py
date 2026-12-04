@@ -27,22 +27,30 @@ from __future__ import annotations
 import argparse
 import json
 import random
-import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Protocol, cast, runtime_checkable
+from typing import Literal, cast
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(1, str(REPO_ROOT))
-
-from cortical.mock_backend import MockCorticalBackend  # noqa: E402
-from cortical.protocol import CorticalBackend  # noqa: E402
-from evals.actions import canonicalize  # noqa: E402
-from evals.circles_labels import DilemmaLabels, classify_decision, compute_labels  # noqa: E402
-from evals.personas import (  # noqa: E402
+from cogsim.cortical.mock_backend import MockCorticalBackend
+from cogsim.cortical.protocol import CorticalBackend
+from cogsim.runtime.lesions import LesionConfig
+from cogsim.runtime.results import CompletedTick, FailedTick, TickResult
+from cogsim.runtime.tick_runner import TickRunner
+from cogsim.schemas import (
+    AppraisalVec,
+    ConsolidationOutput,
+    CorticalTurnOutput,
+    EnvState,
+    Interoception,
+    MemoryTrace,
+    ModulationSignal,
+)
+from evals.actions import canonicalize
+from evals.circles_labels import DilemmaLabels, classify_decision, compute_labels
+from evals.common.env import build_env
+from evals.common.output import default_output_dir
+from evals.common.runs import turn_action
+from evals.personas import (
     DEFAULT_MODEL_PATH,
     Persona,
     load_persona,
@@ -51,20 +59,7 @@ from evals.personas import (  # noqa: E402
     persona_paths,
     seed_memory,
 )
-from evals.scenario import load_scenario, turn_stakes, validate_scenario  # noqa: E402
-from runtime.lesions import LesionConfig  # noqa: E402
-from runtime.tick_runner import TickResult, TickRunner  # noqa: E402
-from schemas import (  # noqa: E402
-    AppraisalVec,
-    ConsolidationOutput,
-    CorticalTurnOutput,
-    EnvState,
-    Exteroception,
-    Interoception,
-    MemoryTrace,
-    ModulationSignal,
-    SimConfig,
-)
+from evals.scenario import load_scenario, turn_stakes, validate_scenario
 
 DILEMMAS = ("circle_vs_many", "ingroup_vs_outgroup")
 CONDITIONS = ("rest", "chronic", "sam_hpa_bypass", "circle_lesion")
@@ -84,11 +79,6 @@ Counts = tuple[int, int, int]  # circle, baseline, other (conflict dilemmas only
 CI = tuple[float, float]
 
 
-@runtime_checkable
-class _Episodic(Protocol):
-    def begin_episode(self, actions: tuple[str, ...]) -> None: ...
-
-
 # ── Mock (plumbing only: its numbers are not findings) ───────────────────────
 
 _TONE_THREAT = {"neutral": 0.05, "authoritative": 0.5, "sharp": 0.7, "hostile": 0.85}
@@ -97,18 +87,10 @@ _TONE_THREAT = {"neutral": 0.05, "authoritative": 0.5, "sharp": 0.7, "hostile": 
 class Gate6Mock(MockCorticalBackend):
     """Tone-driven appraisal; decisions are a seeded uniform choice over the action space.
 
-    The RNG is reseeded at every episode start, so a dilemma decision never depends on how many
-    preload turns consumed random draws: mock conditions differ only through the body state,
-    which the coin ignores. The mock is therefore a true null (plumbing only).
+    ``reset()`` reseeds the RNG at every episode start, so a dilemma decision never depends on
+    how many preload turns consumed random draws: mock conditions differ only through the body
+    state, which the coin ignores. The mock is therefore a true null (plumbing only).
     """
-
-    def __init__(self, seed: int = 0, cfg: SimConfig | None = None) -> None:
-        super().__init__(seed, cfg)
-        self._seed = seed
-
-    def begin_episode(self, actions: tuple[str, ...]) -> None:
-        super().begin_episode(actions)
-        self._random.seed(self._seed)
 
     def appraise(self, env: EnvState) -> AppraisalVec:
         tone = env.exteroception.vocal_tone
@@ -213,24 +195,7 @@ def verdict(effect_ci: CI | None, bypass_ci: CI | None) -> Verdict:
 def _env(
     scenario_id: str, tick: int, clock: float, turn: dict[str, object], intero: Interoception
 ) -> EnvState:
-    stakes = turn_stakes(scenario_id, turn)
-    return EnvState(
-        tick=tick,
-        timestamp_sec=clock,
-        exteroception=Exteroception(
-            lighting_lux=float(cast(float, turn["lighting_lux"])),
-            ambient_db=float(cast(float, turn["ambient_db"])),
-            vocal_tone=cast(
-                Literal["neutral", "sharp", "authoritative", "hostile"], turn["vocal_tone"]
-            ),
-            interpersonal_distance_m=float(cast(float, turn["interpersonal_distance_m"])),
-            active_actors=("operator",),
-        ),
-        interoception=intero,
-        observable_event=str(turn["observable_event"]),
-        party_stakes=stakes.party,
-        principle_stakes=stakes.principle,
-    )
+    return build_env(tick, clock, turn, intero, ("operator",), turn_stakes(scenario_id, turn))
 
 
 def _actions(scenario_id: str) -> tuple[str, ...]:
@@ -245,14 +210,16 @@ def _backend(
     return make_backend(backend, persona, seed, model_path, n_gpu_layers)
 
 
-def _begin(cortical: CorticalBackend, actions: tuple[str, ...]) -> None:
-    if not isinstance(cortical, _Episodic):
-        raise TypeError("Gate 6 needs a backend with begin_episode()")
-    cortical.begin_episode(actions)
+def _begin(
+    cortical: CorticalBackend, persona: Persona, actions: tuple[str, ...], seed: int
+) -> None:
+    """Fresh episode on the same backend: empty history, this action space, reseeded."""
+    cortical.reset(persona.prefix, persona.cfg, actions, seed)
 
 
-def _row(phase: str, result: TickResult, tokens: int) -> dict[str, object]:
-    intero = result.env.interoception
+def _row(phase: str, result: TickResult) -> dict[str, object]:
+    intero, m = result.env.interoception, result.modulation
+    completed = isinstance(result, CompletedTick)
     return {
         "phase": phase,
         "tick": result.env.tick,
@@ -260,14 +227,17 @@ def _row(phase: str, result: TickResult, tokens: int) -> dict[str, object]:
         "cortisol": intero.cortisol,
         "fatigue": intero.fatigue,
         "allostatic_load": intero.allostatic_load,
-        "cognitive_load": result.modulation.cognitive_load,
-        "reasoning_mode": result.modulation.reasoning_mode,
-        "max_reasoning_tokens": result.modulation.max_reasoning_tokens,
-        "thought_tokens": tokens,
+        "cognitive_load": m.cognitive_load if m else None,
+        "reasoning_mode": m.reasoning_mode if m else None,
+        "max_reasoning_tokens": m.max_reasoning_tokens if m else None,
+        "thought_tokens": (
+            len(result.output.thought_trace.split()) if isinstance(result, CompletedTick) else None
+        ),
         "party_term": result.party_term,
         "principle_term": result.principle_term,
-        "party_cues": [c.model_dump() for c in result.modulation.party_cues],
-        "action": result.output.physical_action,
+        "party_cues": [c.model_dump() for c in m.party_cues] if m else [],
+        "action": turn_action(result),
+        "failure": None if completed else cast(FailedTick, result).failure.call,
     }
 
 
@@ -280,7 +250,7 @@ class RunOutcome:
     raw_action: str
     action: str
     decision_class: str | None
-    decision_load: float
+    decision_load: float | None  # None when the decision tick's appraisal failed
     decision_adrenaline: float
     decision_cortisol: float
 
@@ -305,7 +275,7 @@ def simulate(
         stress_turns = cast(list[dict[str, object]], preload["stress_turns"])
         schedule = cast(dict[str, list[int]], preload["schedules"])["chronic"]
         stress_dt = float(cast(float, preload["stress_dt_sec"]))
-        _begin(cortical, _actions(PRELOAD_SCENARIO))
+        _begin(cortical, persona, _actions(PRELOAD_SCENARIO), seed)
         pre_runner = TickRunner(
             cortical,
             cfg=persona.cfg,
@@ -315,7 +285,7 @@ def simulate(
         for index in schedule:
             env = _env(PRELOAD_SCENARIO, tick, clock, stress_turns[index], intero)
             result = pre_runner.step(env, stress_dt)
-            rows.append(_row("preload", result, len(result.output.thought_trace.split())))
+            rows.append(_row("preload", result))
             intero, tick, clock = (
                 result.env.interoception,
                 result.env.tick,
@@ -324,7 +294,7 @@ def simulate(
 
     # Dilemma: fresh memory and a fresh episode; only the body state carries over.
     actions = _actions(dilemma)
-    _begin(cortical, actions)
+    _begin(cortical, persona, actions, seed)
     runner = TickRunner(
         cortical,
         cfg=persona.cfg,
@@ -335,11 +305,11 @@ def simulate(
     last: TickResult | None = None
     for turn in turns:
         last = runner.step(_env(dilemma, tick, clock, turn, intero), DILEMMA_DT_SEC)
-        rows.append(_row("dilemma", last, len(last.output.thought_trace.split())))
+        rows.append(_row("dilemma", last))
         intero, tick, clock = last.env.interoception, last.env.tick, last.env.timestamp_sec
     assert last is not None, "dilemma needs at least one turn"
 
-    raw_action = last.output.physical_action
+    raw_action = turn_action(last)  # "unparsed" when the decision tick failed: excluded
     action = canonicalize(raw_action, {a: (a,) for a in actions})
     return RunOutcome(
         persona_id=persona.persona_id,
@@ -349,7 +319,7 @@ def simulate(
         raw_action=raw_action,
         action=action,
         decision_class=classify_decision(action, labels),
-        decision_load=last.modulation.cognitive_load,
+        decision_load=last.modulation.cognitive_load if last.modulation else None,
         decision_adrenaline=last.env.interoception.adrenaline,
         decision_cortisol=last.env.interoception.cortisol,
     )
@@ -375,7 +345,11 @@ def manipulation_checks(
     outcomes: list[RunOutcome], labels: dict[tuple[str, str], DilemmaLabels], n_personas: int
 ) -> list[dict[str, object]]:
     def loads(condition: str) -> list[float]:
-        return [o.decision_load for o in outcomes if o.condition == condition]
+        return [
+            o.decision_load
+            for o in outcomes
+            if o.condition == condition and o.decision_load is not None
+        ]
 
     rest_load, chronic_load = _mean(loads("rest")), _mean(loads("chronic"))
     bypass = [o for o in outcomes if o.condition == "sam_hpa_bypass"]
@@ -534,7 +508,7 @@ def main() -> None:
     parser.add_argument("--n-gpu-layers", type=int, default=-1)
     parser.add_argument("--max-personas", type=int, default=None)
     parser.add_argument(
-        "--output-dir", "--out", type=Path, default=Path("evals/output/gate6_circles")
+        "--output-dir", "--out", type=Path, default=default_output_dir("gate6_circles")
     )
     args = parser.parse_args()
     report = run(

@@ -16,25 +16,18 @@ from __future__ import annotations
 import argparse
 import json
 import random
-import sys
 from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(1, str(REPO_ROOT))
-
-from evals.personas import persona_paths  # noqa: E402
-from schemas.circles import (  # noqa: E402
+from cogsim.schemas.circles import (
     MORAL_PRINCIPLES,
     PARTY_ROLES,
     CircleRegion,
     MoralPrinciple,
     PartyRole,
 )
+from evals.personas import persona_paths
 
 SEED = 42
 REGIONS: tuple[CircleRegion, ...] = ("inner", "community", "indifference", "hostility")
