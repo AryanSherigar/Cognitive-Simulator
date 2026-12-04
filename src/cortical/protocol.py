@@ -9,6 +9,7 @@ from schemas import (
     ModulationSignal,
     RecallOutput,
 )
+from schemas.circles import RankingOutput
 
 
 class CorticalBackend(Protocol):
@@ -29,3 +30,7 @@ class CorticalBackend(Protocol):
         trace: MemoryTrace,
         probe: str,
     ) -> RecallOutput: ...
+
+    def rank(self, env: EnvState, labels: tuple[str, ...]) -> RankingOutput:
+        """Self-report: order ``labels`` by how much each matters (RFC-002 measurement)."""
+        ...

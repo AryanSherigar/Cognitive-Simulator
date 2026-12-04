@@ -8,3 +8,4 @@ tests/test_circles_scenarios.py
 tests/test_circles_personas.py
 tests/test_circles_labels.py
 tests/test_gate6_circles.py
+tests/test_circles_measure.py

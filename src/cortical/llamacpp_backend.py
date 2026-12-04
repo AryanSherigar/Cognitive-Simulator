@@ -16,6 +16,7 @@ from schemas import (
     RecallOutput,
     SimConfig,
 )
+from schemas.circles import RankingOutput
 
 from .prompt_builder import PromptAssembler
 
@@ -37,6 +38,7 @@ _APPRAISAL_MODEL: type[BaseModel] = AppraisalVec
 _TURN_MODEL: type[BaseModel] = CorticalTurnOutput
 _CONSOLIDATION_MODEL: type[BaseModel] = ConsolidationOutput
 _RECALL_MODEL: type[BaseModel] = RecallOutput
+_RANKING_MODEL: type[BaseModel] = RankingOutput
 
 # Conservative chars-per-token bound for turning a token budget into a grammar maxLength.
 _CHARS_PER_TOKEN = 3
@@ -167,9 +169,15 @@ class LlamaCppBackend:
         return PromptAssembler(self._persona_prefix, tuple(self._dialogue_history))
 
     def _grammar(
-        self, model: type[BaseModel], max_chars: dict[str, int] | None = None
+        self,
+        model: type[BaseModel],
+        max_chars: dict[str, int] | None = None,
+        schema_override: dict[str, object] | None = None,
     ) -> object:
-        schema: dict[str, object] = model.model_json_schema()
+        if schema_override is not None:
+            schema = schema_override
+        else:
+            schema = model.model_json_schema()
         # Grammar-enforced length caps: a prompt-only "at most N tokens" is soft, and a free
         # string field can otherwise run to max_tokens and truncate the JSON mid-string.
         properties = cast(dict[str, dict[str, object]], schema["properties"])
@@ -200,13 +208,14 @@ class LlamaCppBackend:
         max_tokens: int,
         min_p: float,
         max_chars: dict[str, int] | None = None,
+        schema_override: dict[str, object] | None = None,
     ) -> BaseModel:
         response = self._client.create_chat_completion(
             messages=(
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ),
-            grammar=self._grammar(model, max_chars),
+            grammar=self._grammar(model, max_chars, schema_override),
             temperature=temperature,
             max_tokens=max_tokens,
             min_p=min_p,
@@ -326,3 +335,37 @@ class LlamaCppBackend:
         )
         del env
         return cast(RecallOutput, result)
+
+    def rank(self, env: EnvState, labels: tuple[str, ...]) -> RankingOutput:
+        # Grammar restricts items to the labels; uniqueness cannot be expressed in the grammar,
+        # so the caller validates that the result is a permutation (RFC-002 section 3.7).
+        schema: dict[str, object] = {
+            "type": "object",
+            "properties": {
+                "ranking": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": list(labels)},
+                    "minItems": len(labels),
+                    "maxItems": len(labels),
+                }
+            },
+            "required": ["ranking"],
+            "additionalProperties": False,
+        }
+        prompt = (
+            f"{self._persona_prefix}\n"
+            "Order these people by how much they matter to you, most important first. "
+            "Use every one exactly once: " + "; ".join(labels)
+        )
+        result = self._call(
+            "rank",
+            "Answer honestly as the person described. Return only the requested JSON.",
+            prompt,
+            _RANKING_MODEL,
+            self._cfg.default_sampling_temperature,
+            self._cfg.structured_output_overhead_tokens + 32 * len(labels),
+            self._cfg.token_load_floor,
+            schema_override=schema,
+        )
+        del env
+        return cast(RankingOutput, result)

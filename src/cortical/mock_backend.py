@@ -10,6 +10,7 @@ from schemas import (
     RecallOutput,
     SimConfig,
 )
+from schemas.circles import RankingOutput
 
 
 class MockCorticalBackend:
@@ -116,3 +117,11 @@ class MockCorticalBackend:
         words = trace.subjective_narrative.split()
         budget = max(1, modulation.max_reasoning_tokens // 4)
         return RecallOutput(recalled_account=" ".join(words[:budget]))
+
+    def rank(self, env: EnvState, labels: tuple[str, ...]) -> RankingOutput:
+        del env
+        # Plumbing-only: a seeded shuffle, carrying no information about the persona.
+        order: list[str] = list(labels)
+        self._random.shuffle(order)
+        ranking: tuple[str, ...] = tuple(order)
+        return RankingOutput(ranking=ranking)
