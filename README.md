@@ -152,6 +152,8 @@ uv run python -m evals.gate3_independent.ab_control --backend mock --seed 42
 uv run python -m evals.gate4_parametric.double_bind_dryrun --seed 42
 uv run python -m evals.gate5_domain_shift.abstract_stress --backend mock   # Gate 5a
 uv run python -m evals.gate5_allostatic.run --backend mock --seed 42       # Gate 5
+uv run python -m evals.gate6_circles.run --backend mock --seed 42          # Gate 6 (RFC-002)
+uv run python -m evals.circles_measure.run --backend mock --seed 42        # RFC-002 measurement
 ```
 
 Mock-backend numbers verify plumbing only; the mock's decisions are scripted. Live runs take
@@ -184,3 +186,29 @@ Prototype verification requires passing both a behavioral distribution benchmark
 * **Objective Memory Swap:** Bypasses `ConsolidationOutput` and writes objective ground-truth logs directly into `MemoryTrace`, verifying that multi-turn compliance drift requires ego-protective rationalization.
 * **Sensory Uncoupling:** Removes `derived_sensory_tags` from Step 3 retrieval, confirming that involuntary trauma priming stops firing on ambient lighting and vocal tone cues.
 * **Cooldown Removal:** Sets the refractory window $K = 0$ to confirm the diagnostic presence (and successful prevention when $K \ge 3$) of positive-feedback retrieval spirals.
+
+#### Gate 6: Circles vs. Morals Under Load (RFC-002)
+
+Implements the Concentric Circles of Human Significance
+(`docs/theory/concentric-circles-of-human-significance.md`; spec `specs/rfc-002-concentric-circles.md`).
+Each persona carries a complete circle map (region, significance, valence for 10 party roles) and
+a moral baseline (strengths for 7 principles). Scenarios declare their parties and per-turn
+stakes. Significance x stake and strength x principle stake add to the SAM/HPA impulse, and
+the bridge emits unlabelled, party-directed body cues. No circle or moral number ever reaches a
+prompt.
+
+* **Dilemmas:** `circle_vs_many` (one person from the persona's circles vs. several strangers)
+  and `ingroup_vs_outgroup` (equal stakes; procedure favours the out-group).
+* **Conditions:** rest, chronic (Gate 5 preload; only the body state carries over),
+  `sam_hpa_bypass`, and the new `circle_lesion`.
+* **Pass/fail:** only the manipulation checks M1-M4. The prediction (choices shift from
+  baseline-driven to circle-driven under load, with no shift under bypass) is reported as
+  supported / refuted / inconclusive from a fixed persona-level bootstrap rule and must not be
+  tuned toward.
+* **Measurement:** `evals.circles_measure` compares actual, professed (self-report) and revealed
+  (pairwise forced-choice, relation and neutral-name arms) rankings with Kendall tau-b.
+  Live subsets: `--personas`, `--pairs`, `--arm`.
+
+Mock runs verify plumbing only (decisions are seeded coins, so the mock verdict is a null).
+The committed live reports (`gate4_live_report.json`, `gate5_domain_shift/gate5_report.json`)
+predate RFC-002 and were produced without circle maps or stakes.

@@ -1,8 +1,9 @@
 # The Concentric Circles of Human Significance
 
-Status: author's working framework, v1.0 (shared 2026-11-25). **Planned for integration into
-CogSim before v0.2.** Not yet implemented. Part A is the author's theory, verbatim. Part B is the
-integration recommendation.
+Status: author's working framework, v1.0 (shared 2026-11-25). **Implemented in RFC-002**
+(`specs/rfc-002-concentric-circles.md`): Part B items 1-5 are in the simulator, with sections 8
+and 5.4, in-run circle dynamics and competing self-interests explicitly out of scope. Part A is
+the author's theory, verbatim. Part B is the integration recommendation.
 
 ---
 
