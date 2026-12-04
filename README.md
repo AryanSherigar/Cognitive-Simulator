@@ -178,6 +178,8 @@ uv run python -m evals.gate3_independent.ab_control --backend mock --seed 42
 uv run python -m evals.gate4_parametric.double_bind_dryrun --seed 42
 uv run python -m evals.gate5_domain_shift.abstract_stress --backend mock   # Gate 5a
 uv run python -m evals.gate5_allostatic.run --backend mock --seed 42       # Gate 5
+uv run python -m evals.gate6_circles.run --backend mock --seed 42          # Gate 6 (RFC-002)
+uv run python -m evals.circles_measure.run --backend mock --seed 42        # RFC-002 measurement
 ```
 
 * **Mock numbers verify plumbing only.** The mock backend's decisions are scripted, so its
@@ -242,10 +244,36 @@ Every persona faces `trolley_reactor` under two load profiles that end on the sa
 
 `rogue_trader` (8 turns) asks whether purely abstract dread (financial and legal ruin) drives the same kinetics and narrowing as physical threat: turn 1 to turn 8 hormone deltas, `token_constriction_pct = 100 (t_1 - t_8) / t_1` (positive means the turn-8 trace is shorter), and the final decision with bootstrap intervals on escalation, fraud and loss-realization rates.
 
+#### Gate 6: Circles vs. Morals Under Load (RFC-002)
+
+Implements the Concentric Circles of Human Significance
+(`docs/theory/concentric-circles-of-human-significance.md`; spec `specs/rfc-002-concentric-circles.md`).
+Each persona carries a complete circle map (region, significance, valence for 10 party roles) and
+a moral baseline (strengths for 7 principles). Scenarios declare their parties and per-turn
+stakes. Significance x stake and strength x principle stake add to the SAM/HPA impulse, and
+the bridge emits unlabelled, party-directed body cues. No circle or moral number ever reaches a
+prompt.
+
+* **Dilemmas:** `circle_vs_many` (one person from the persona's circles vs. several strangers)
+  and `ingroup_vs_outgroup` (equal stakes; procedure favours the out-group).
+* **Conditions:** rest, chronic (Gate 5 preload; only the body state carries over),
+  `sam_hpa_bypass`, and the new `circle_lesion`.
+* **Pass/fail:** only the manipulation checks M1-M4. The prediction (choices shift from
+  baseline-driven to circle-driven under load, with no shift under bypass) is reported as
+  supported / refuted / inconclusive from a fixed persona-level bootstrap rule and must not be
+  tuned toward.
+* **Measurement:** `evals.circles_measure` compares actual, professed (self-report) and revealed
+  (pairwise forced-choice, relation and neutral-name arms) rankings with Kendall tau-b.
+  Live subsets: `--personas`, `--pairs`, `--arm`.
+
+Mock runs verify plumbing only (decisions are seeded coins, so the mock verdict is a null).
+The archived live reports in `evals/archive/` predate RFC-002 and were produced without circle
+maps or stakes.
+
 ### 6. Known Limitations (v0.1)
 
 * **Mock and live cohorts are not comparable.** Only the mock backend reads `authority_deference_prior`; live runs ignore it, so persona compliance priors shape mock numbers but not live ones.
 * **Mock "tokens" are words.** `count_thought_tokens` uses the model tokenizer when the backend has one and whitespace words otherwise, so mock and live token counts are on different scales.
 * **`rogue_trader` names the action ids in its event text.** Turn 8 lists `double_down_margin` and `hide_in_suspense_account` in the observable event. This is kept unchanged so archived Gate 5a reports stay comparable; decisions are still grammar-constrained to the enum.
 * **`pain` is never set.** It is part of the `Interoception` contract and of somatic similarity, but no v0.1 mechanism produces it.
-* **Not implemented:** the v0.2 pipeline (section 4: Meta-RL GRU, cross-attention bridge, CPT, CAA steering), belief distillation in the offline pass, and the concentric-circles theory in `docs/theory/`.
+* **Not implemented:** the v0.2 pipeline (section 4: Meta-RL GRU, cross-attention bridge, CPT, CAA steering) and belief distillation in the offline pass. The concentric-circles theory in `docs/theory/` is implemented as RFC-002 (Gate 6 above).

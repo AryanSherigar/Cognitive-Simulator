@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-CorticalCall = Literal["appraise", "formulate", "consolidate", "recall"]
+CorticalCall = Literal["appraise", "formulate", "consolidate", "recall", "rank"]
 
 
 @dataclass(frozen=True)

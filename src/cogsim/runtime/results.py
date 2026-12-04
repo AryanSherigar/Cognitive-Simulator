@@ -22,6 +22,9 @@ class CompletedTick:
     # reasoning_mode / token budget instead of re-deriving them with a different rule.
     modulation: ModulationSignal
     consolidation: ConsolidationOutput | DecodeFailure
+    # RFC-002: the stake terms actually applied to the impulse this tick (after lesions).
+    party_term: float = 0.0
+    principle_term: float = 0.0
     kind: Literal["completed"] = "completed"
 
 
@@ -37,6 +40,9 @@ class FailedTick:
     failure: DecodeFailure
     modulation: ModulationSignal | None
     memories: tuple[MemoryTrace, ...]
+    # RFC-002: stake terms applied this tick; 0.0 when appraisal itself failed (no impulse).
+    party_term: float = 0.0
+    principle_term: float = 0.0
     kind: Literal["failed"] = "failed"
 
 

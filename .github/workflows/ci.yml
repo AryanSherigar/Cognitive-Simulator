@@ -45,6 +45,8 @@ jobs:
           uv run python -m evals.gate4_parametric.double_bind_dryrun --seed 42 --output-path "$OUT/gate4/report.json"
           uv run python -m evals.gate5_domain_shift.abstract_stress --seed 42 --output-path "$OUT/gate5a/report.json"
           uv run python -m evals.gate5_allostatic.run --seed 42 --output-dir "$OUT/gate5"
+          uv run python -m evals.gate6_circles.run --seed 42 --output-dir "$OUT/gate6"
+          uv run python -m evals.circles_measure.run --seed 42 --output-dir "$OUT/measure"
 
       - name: No tracked files changed by the runs
         run: git diff --exit-code

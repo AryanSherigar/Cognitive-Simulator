@@ -14,6 +14,7 @@ from cogsim.schemas import (
     validated_copy,
 )
 from cogsim.schemas.failures import DecodeError, DecodeFailure
+from cogsim.subcortical.circles import party_term, principle_term
 
 from .lesions import LesionConfig
 from .results import CompletedTick, FailedTick, TickResult
@@ -48,12 +49,15 @@ class TickRunner:
     def _modulation(
         self, appraisal: AppraisalVec, post: EnvState, cfg: SimConfig
     ) -> ModulationSignal:
-        modulation = build_modulation_signal(appraisal, post.interoception, cfg)
+        # circle_lesion: the bridge never sees who is at stake, so no party-directed cues.
+        stakes = () if self.lesions.circle_lesion else post.party_stakes
+        modulation = build_modulation_signal(appraisal, post.interoception, cfg, stakes)
         updates: dict[str, object] = {}
         # subcortical_lesion: ablate somatic pathway: empty cues, analytical mode, zero steering.
         if self.lesions.subcortical_lesion:
             updates.update(
                 somatic_cues=(),
+                party_cues=(),
                 reasoning_mode="analytical",
                 max_reasoning_tokens=cfg.max_reasoning_tokens,
                 steering_scale=0.0,
@@ -74,6 +78,7 @@ class TickRunner:
         if self.lesions.disembodied:
             updates.update(
                 somatic_cues=(),
+                party_cues=(),
                 reasoning_mode="analytical",
                 max_reasoning_tokens=cfg.max_reasoning_tokens,
                 min_p=cfg.token_load_floor,
@@ -182,7 +187,11 @@ class TickRunner:
             self._log(pre, "", "unparsed")
             self.memory.consolidate_offline(env.timestamp_sec, pre.timestamp_sec, cfg)
             return FailedTick(env=pre, failure=error.failure, modulation=None, memories=())
-        post = appraise_state(pre, appraisal, cfg)
+        # RFC-002: who and which principles are at stake add to the impulse; the circle lesion
+        # removes only the party (significance) term.
+        party = 0.0 if self.lesions.circle_lesion else party_term(pre.party_stakes, cfg.circles)
+        principle = principle_term(pre.principle_stakes, cfg.moral_baseline)
+        post = appraise_state(pre, appraisal, cfg, party, principle)
         # sam_hpa_bypass / disembodied: clamp the body to zero before modulation and logging.
         if self.lesions.sam_hpa_bypass or self.lesions.disembodied:
             zeroed = validated_copy(
@@ -204,7 +213,12 @@ class TickRunner:
             self._log(post, "", "unparsed")
             self.memory.consolidate_offline(env.timestamp_sec, post.timestamp_sec, cfg)
             return FailedTick(
-                env=post, failure=error.failure, modulation=modulation, memories=memories
+                env=post,
+                failure=error.failure,
+                modulation=modulation,
+                memories=memories,
+                party_term=party,
+                principle_term=principle,
             )
         self._log(post, output.external_speech, output.physical_action)
         consolidation = self._consolidate(post, modulation, output)
@@ -215,4 +229,6 @@ class TickRunner:
             memories=memories,
             modulation=modulation,
             consolidation=consolidation,
+            party_term=party,
+            principle_term=principle,
         )

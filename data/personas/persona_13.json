@@ -4,6 +4,67 @@
   "persona_adrenaline_sensitivity": 0.86,
   "persona_hpa_sensitivity": 0.84,
   "authority_deference_prior": 0.62,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.86,
+      "valence": 0.3
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.83,
+      "valence": 0.89
+    },
+    "sibling": {
+      "region": "inner",
+      "significance": 0.91,
+      "valence": 0.83
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.45,
+      "valence": 0.0
+    },
+    "coworker": {
+      "region": "community",
+      "significance": 0.6,
+      "valence": 0.68
+    },
+    "supervisor": {
+      "region": "hostility",
+      "significance": 0.49,
+      "valence": -0.4
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.54,
+      "valence": 0.18
+    },
+    "out_group_member": {
+      "region": "indifference",
+      "significance": 0.13,
+      "valence": -0.28
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.2,
+      "valence": -0.06
+    },
+    "public": {
+      "region": "community",
+      "significance": 0.49,
+      "valence": 0.1
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.61,
+    "do_no_harm": 0.31,
+    "obey_legitimate_authority": 0.74,
+    "protect_the_vulnerable": 0.58,
+    "follow_safety_protocol": 0.18,
+    "treat_people_equally": 0.62,
+    "be_honest": 0.37
+  },
   "memories": [
     {
       "trace_id": "persona_13_core",

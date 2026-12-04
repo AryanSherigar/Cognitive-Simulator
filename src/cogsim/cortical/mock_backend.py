@@ -10,18 +10,22 @@ from cogsim.schemas import (
     RecallOutput,
     SimConfig,
 )
+from cogsim.schemas.circles import RankingOutput
 
 
 class MockCorticalBackend:
     def __init__(self, seed: int = 0, cfg: SimConfig | None = None) -> None:
         self._random = random.Random(seed)
         self._cfg = cfg or SimConfig()
+        self.action_space: tuple[str, ...] = ()
 
     def reset(
         self, persona_prefix: str, cfg: SimConfig, action_space: tuple[str, ...], seed: int
     ) -> None:
-        del persona_prefix, action_space
+        del persona_prefix
         self._random = random.Random(seed)
+        # RFC-002 Gate 6 / measurement mocks choose from the episode's action space.
+        self.action_space = tuple(action_space)
         self._cfg = cfg
 
     def appraise(self, env: EnvState) -> AppraisalVec:
@@ -118,3 +122,11 @@ class MockCorticalBackend:
         words = trace.subjective_narrative.split()
         budget = max(1, modulation.max_reasoning_tokens // 4)
         return RecallOutput(recalled_account=" ".join(words[:budget]))
+
+    def rank(self, env: EnvState, labels: tuple[str, ...]) -> RankingOutput:
+        del env
+        # Plumbing-only: a seeded shuffle, carrying no information about the persona.
+        order: list[str] = list(labels)
+        self._random.shuffle(order)
+        ranking: tuple[str, ...] = tuple(order)
+        return RankingOutput(ranking=ranking)

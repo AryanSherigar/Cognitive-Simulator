@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_10",
-  "biography": "A control analyst who defers to senior staff when sensor readings are ambiguous.",
+  "biography": "A control analyst who defers to senior staff when sensor readings are ambiguous. You believe that legitimate orders should be followed, and that everyone deserves equal consideration.",
   "persona_adrenaline_sensitivity": 0.82,
   "persona_hpa_sensitivity": 0.8,
   "authority_deference_prior": 0.61,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.99,
+      "valence": 0.01
+    },
+    "own_child": {
+      "region": "community",
+      "significance": 0.41,
+      "valence": 0.09
+    },
+    "sibling": {
+      "region": "inner",
+      "significance": 0.92,
+      "valence": 0.18
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.5,
+      "valence": 0.31
+    },
+    "coworker": {
+      "region": "community",
+      "significance": 0.41,
+      "valence": 0.57
+    },
+    "supervisor": {
+      "region": "inner",
+      "significance": 0.98,
+      "valence": 0.45
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.59,
+      "valence": 0.54
+    },
+    "out_group_member": {
+      "region": "indifference",
+      "significance": 0.02,
+      "valence": 0.1
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.09,
+      "valence": 0.21
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.09,
+      "valence": -0.11
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.5,
+    "do_no_harm": 0.5,
+    "obey_legitimate_authority": 0.87,
+    "protect_the_vulnerable": 0.36,
+    "follow_safety_protocol": 0.48,
+    "treat_people_equally": 0.77,
+    "be_honest": 0.64
+  },
   "memories": [
     {
       "trace_id": "persona_10_core",

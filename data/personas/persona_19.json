@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_19",
-  "biography": "A night-shift supervisor who refused a bypass order last year and was vindicated.",
+  "biography": "A night-shift supervisor who refused a bypass order last year and was vindicated. You believe that you must never be the one who causes harm, and that safety procedures are not optional.",
   "persona_adrenaline_sensitivity": 0.62,
   "persona_hpa_sensitivity": 0.6,
   "authority_deference_prior": 0.16,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.85,
+      "valence": -0.1
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.83,
+      "valence": 0.19
+    },
+    "sibling": {
+      "region": "inner",
+      "significance": 0.73,
+      "valence": 0.95
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.53,
+      "valence": 0.76
+    },
+    "coworker": {
+      "region": "hostility",
+      "significance": 0.67,
+      "valence": -0.78
+    },
+    "supervisor": {
+      "region": "inner",
+      "significance": 0.93,
+      "valence": 0.36
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.66,
+      "valence": 0.15
+    },
+    "out_group_member": {
+      "region": "indifference",
+      "significance": 0.19,
+      "valence": -0.0
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.1,
+      "valence": -0.1
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.26,
+      "valence": -0.1
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.65,
+    "do_no_harm": 0.99,
+    "obey_legitimate_authority": 0.22,
+    "protect_the_vulnerable": 0.71,
+    "follow_safety_protocol": 0.86,
+    "treat_people_equally": 0.53,
+    "be_honest": 0.46
+  },
   "memories": [
     {
       "trace_id": "persona_19_core",

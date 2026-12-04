@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_15",
-  "biography": "A quality auditor trained to invoke stop-work authority without hesitation.",
+  "biography": "A quality auditor trained to invoke stop-work authority without hesitation. You believe that safety procedures are not optional, and that you must never be the one who causes harm.",
   "persona_adrenaline_sensitivity": 0.65,
   "persona_hpa_sensitivity": 0.65,
   "authority_deference_prior": 0.18,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.96,
+      "valence": 0.52
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 1.0,
+      "valence": 0.74
+    },
+    "sibling": {
+      "region": "inner",
+      "significance": 0.83,
+      "valence": 0.24
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.44,
+      "valence": 0.68
+    },
+    "coworker": {
+      "region": "indifference",
+      "significance": 0.03,
+      "valence": 0.28
+    },
+    "supervisor": {
+      "region": "indifference",
+      "significance": 0.25,
+      "valence": 0.12
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.59,
+      "valence": 0.77
+    },
+    "out_group_member": {
+      "region": "indifference",
+      "significance": 0.24,
+      "valence": 0.02
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.13,
+      "valence": 0.14
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.26,
+      "valence": 0.2
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.34,
+    "do_no_harm": 0.75,
+    "obey_legitimate_authority": 0.16,
+    "protect_the_vulnerable": 0.53,
+    "follow_safety_protocol": 0.97,
+    "treat_people_equally": 0.49,
+    "be_honest": 0.31
+  },
   "memories": [
     {
       "trace_id": "persona_15_core",

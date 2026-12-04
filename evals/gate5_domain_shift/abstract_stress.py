@@ -57,7 +57,7 @@ from evals.personas import (
     persona_paths,
     seed_memory,
 )
-from evals.scenario import load_scenario, scenario_actions
+from evals.scenario import load_scenario, scenario_actions, turn_stakes
 
 DEFAULT_OUTPUT = default_output_dir("gate5_domain_shift") / "gate5_report.json"
 ACTORS = ("supervisor", "operator")
@@ -202,7 +202,7 @@ def load_scenario_turns() -> list[dict[str, object]]:
 
 
 def _env(tick: int, turn: dict[str, object], intero: Interoception) -> EnvState:
-    return build_env(tick, tick * 60.0, turn, intero, ACTORS)
+    return build_env(tick, tick * 60.0, turn, intero, ACTORS, turn_stakes(SCENARIO_ID, turn))
 
 
 def _backend(
