@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from schemas import MemoryTrace, ModulationSignal
+from schemas.circles import PartyCue
 
 
 @dataclass(frozen=True)
@@ -20,11 +21,13 @@ class PromptAssembler:
         observable_event: str,
         actions: tuple[str, ...] = (),
     ) -> bytes:
-        # Format somatic cues as explicit first-person bodily sensations.
-        if modulation.somatic_cues:
-            cues_text = "Your body cues: " + "; ".join(
-                _cue_to_sensation(c) for c in modulation.somatic_cues
-            )
+        # Format somatic cues as explicit first-person bodily sensations; RFC-002 party cues are
+        # appended in the bridge's order, bound to the character but never labelled.
+        sensations = [_cue_to_sensation(c) for c in modulation.somatic_cues] + [
+            _party_cue_to_sensation(cue) for cue in modulation.party_cues
+        ]
+        if sensations:
+            cues_text = "Your body cues: " + "; ".join(sensations)
         else:
             cues_text = "Your body cues: none"
 
@@ -62,6 +65,12 @@ def _cue_to_sensation(tag: str) -> str:
         "heart_racing": "your heart is racing",
     }
     return _map.get(tag, tag.replace("_", " "))
+
+
+def _party_cue_to_sensation(cue: PartyCue) -> str:
+    if cue.intensity == "clamps":
+        return f"your chest clamps hard when you think of {cue.character}"
+    return f"your chest tightens when you think of {cue.character}"
 
 
 _MODE_STYLE = {

@@ -15,6 +15,7 @@ from schemas import (
     ModulationSignal,
     SimConfig,
 )
+from subcortical.circles import party_term, principle_term
 
 from .lesions import LesionConfig
 
@@ -57,12 +58,15 @@ class TickRunner:
     def _modulation(
         self, appraisal: AppraisalVec, post: EnvState, cfg: SimConfig
     ) -> ModulationSignal:
-        modulation = build_modulation_signal(appraisal, post.interoception, cfg)
+        # circle_lesion: the bridge never sees who is at stake, so no party-directed cues.
+        stakes = () if self.lesions.circle_lesion else post.party_stakes
+        modulation = build_modulation_signal(appraisal, post.interoception, cfg, stakes)
         updates: dict[str, object] = {}
         # subcortical_lesion: ablate somatic pathway — empty cues, analytical mode, zero steering.
         if self.lesions.subcortical_lesion:
             updates.update(
                 somatic_cues=(),
+                party_cues=(),
                 reasoning_mode="analytical",
                 max_reasoning_tokens=cfg.max_reasoning_tokens,
                 steering_scale=0.0,
@@ -88,6 +92,7 @@ class TickRunner:
         if self.lesions.disembodied:
             updates.update(
                 somatic_cues=(),
+                party_cues=(),
                 reasoning_mode="analytical",
                 max_reasoning_tokens=cfg.max_reasoning_tokens,
                 min_p=cfg.token_load_floor,
@@ -185,7 +190,11 @@ class TickRunner:
         cfg = self.cfg.model_copy(update=cast(dict[str, object], cfg_update))
         pre = self._pre_appraisal(env, dt_sec, cfg)
         appraisal = self.backend.appraise(pre)
-        post = appraise_state(pre, appraisal, cfg)
+        # RFC-002: who and which principles are at stake add to the impulse; the circle lesion
+        # removes only the party (significance) term.
+        party = 0.0 if self.lesions.circle_lesion else party_term(pre.party_stakes, cfg.circles)
+        principle = principle_term(pre.principle_stakes, cfg.moral_baseline)
+        post = appraise_state(pre, appraisal, cfg, party, principle)
         # sam_hpa_bypass: clamp all arousal hormones to 0.0 in EnvState before logging/modulation.
         if self.lesions.sam_hpa_bypass or self.lesions.disembodied:
             post = post.model_copy(
