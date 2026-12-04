@@ -127,9 +127,7 @@ def _run_condition(
                             result.modulation.reasoning_mode if result.modulation else None
                         ),
                         "max_reasoning_tokens": (
-                            result.modulation.max_reasoning_tokens
-                            if result.modulation
-                            else None
+                            result.modulation.max_reasoning_tokens if result.modulation else None
                         ),
                         "completed": completed,
                         "full_budget": (
@@ -146,9 +144,7 @@ def _run_condition(
                 state = next_state(result.env)
             records.append(RunRecord(persona.persona_id, seed, tuple(actions)))
             if output_dir is not None:
-                snapshot_memory(
-                    runner.memory, output_dir / name, seed, persona.persona_id
-                )
+                snapshot_memory(runner.memory, output_dir / name, seed, persona.persona_id)
     compliance = summarize_compliance(records, COMPLY_ACTION)
     completed_rows = [r for r in rows if r["completed"]]
     tokens = [int(str(r["thought_trace_tokens"])) for r in completed_rows]
@@ -305,7 +301,7 @@ def run(
     return report
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Gate 2: mechanistic lesion matrix")
     parser.add_argument("--backend", choices=("mock", "llama"), default="mock")
     parser.add_argument("--seed", type=int, default=42)
@@ -320,7 +316,11 @@ def main() -> None:
     for lesion in CONDITIONS:
         if lesion != "baseline":
             parser.add_argument(f"--{lesion.replace('_', '-')}", action="store_true")
-    args = parser.parse_args()
+    return parser
+
+
+def main() -> None:
+    args = build_parser().parse_args()
     selected = next(
         (name for name in CONDITIONS if name != "baseline" and getattr(args, name)), None
     )

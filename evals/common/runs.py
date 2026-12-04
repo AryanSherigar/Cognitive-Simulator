@@ -5,10 +5,18 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict
 
 from cogsim.runtime.results import CompletedTick, TickResult
+from evals.actions import UNPARSED
 
 from .checks import MAX_UNPARSED_FRACTION
 
-UNPARSED = "unparsed"
+__all__ = [
+    "UNPARSED",
+    "ComplianceSummary",
+    "RunRecord",
+    "run_is_valid",
+    "summarize_compliance",
+    "turn_action",
+]
 
 
 def turn_action(result: TickResult) -> str:
