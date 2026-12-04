@@ -83,7 +83,7 @@ def test_gate2_runs_all_personas_enforces_lesion_invariants(tmp_path: Path) -> N
     conditions = report["conditions"]
     assert set(conditions) >= {"baseline", "sam_hpa_bypass", "cooldown_removal"}
     assert conditions["baseline"]["n_runs"] == 20
-    assert len(report["directional_checks"]) == 6
+    assert len(report["directional_checks"]) == 8
     assert (tmp_path / "gate2_report.json").is_file()
     rows = [json.loads(x) for x in (tmp_path / "gate2_telemetry.jsonl").read_text().splitlines()]
     bypass = [r for r in rows if r["condition"] == "sam_hpa_bypass"]

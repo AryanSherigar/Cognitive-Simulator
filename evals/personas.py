@@ -89,6 +89,14 @@ def seed_memory(raw: dict[str, object], embedder: Embedder) -> MemoryStore:
     return store
 
 
+# One loaded live model per (model_path, n_gpu_layers) per process; runs call reset().
+_LIVE_BACKENDS: dict[tuple[str, int], CorticalBackend] = {}
+
+
+def clear_backend_pool() -> None:
+    _LIVE_BACKENDS.clear()
+
+
 def make_backend(
     backend: str,
     persona: Persona,
@@ -97,18 +105,26 @@ def make_backend(
     n_gpu_layers: int = -1,
     action_space: tuple[str, ...] = (),
 ) -> CorticalBackend:
+    """A backend ready for a new run. Live models are loaded once and reset per run."""
     if backend == "mock":
         return MockCorticalBackend(seed, cfg=persona.cfg)
-    from cogsim.cortical.llamacpp_backend import LlamaCppBackend
+    key = (model_path, n_gpu_layers)
+    live = _LIVE_BACKENDS.get(key)
+    if live is None:
+        from cogsim.cortical.llamacpp_backend import LlamaCppBackend
 
-    return LlamaCppBackend(
-        model_path,
-        persona_prefix=persona.prefix,
-        cfg=persona.cfg,
-        action_space=action_space,
-        n_gpu_layers=n_gpu_layers,
-        seed=seed,
-    )
+        live = LlamaCppBackend(
+            model_path,
+            persona_prefix=persona.prefix,
+            cfg=persona.cfg,
+            action_space=action_space,
+            seed=seed,
+            n_gpu_layers=n_gpu_layers,
+        )
+        _LIVE_BACKENDS[key] = live
+    else:
+        live.reset(persona.prefix, persona.cfg, action_space, seed)
+    return live
 
 
 def count_thought_tokens(backend: CorticalBackend, text: str) -> int:
