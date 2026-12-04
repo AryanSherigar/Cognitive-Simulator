@@ -30,6 +30,14 @@ _UNIT_INTERVAL_FIELDS = (
 )
 
 
+# Pydantic classes carry Any through their metaclass, which `disallow_any_expr` rejects when a
+# class object is used as a value. Binding each model once to a `type[BaseModel]` name keeps
+# every call site Any-free.
+_APPRAISAL_MODEL: type[BaseModel] = AppraisalVec
+_TURN_MODEL: type[BaseModel] = CorticalTurnOutput
+_CONSOLIDATION_MODEL: type[BaseModel] = ConsolidationOutput
+_RECALL_MODEL: type[BaseModel] = RecallOutput
+
 # Conservative chars-per-token bound for turning a token budget into a grammar maxLength.
 _CHARS_PER_TOKEN = 3
 
@@ -79,21 +87,29 @@ def _read_choice(response: object) -> tuple[str, str | None]:
     return cast(str, message["content"]), cast(str | None, finish)
 
 
+def _create_model(name: str, **fields: object) -> type[BaseModel]:
+    """``pydantic.create_model`` behind a typed signature.
+
+    The pydantic mypy plugin types the result as a dynamic class whose metaclass carries Any;
+    this is the one place that is unavoidable, so it is isolated and ignored here.
+    """
+    built: type[BaseModel] = create_model(name, **fields)  # type: ignore[call-overload]
+    return built  # type: ignore[misc]
+
+
 def _turn_model(actions: tuple[str, ...]) -> type[BaseModel]:
     """CorticalTurnOutput with ``physical_action`` restricted to the scenario's actions."""
     if not actions:
-        return CorticalTurnOutput
-    action_type = Literal.__getitem__(actions)  # type: ignore[attr-defined]
-    return cast(
-        type[BaseModel],
-        create_model(  # type: ignore[call-overload]
-            "ScenarioTurnOutput",
-            __config__=ConfigDict(extra="forbid", frozen=True),
-            thought_trace=(str, ...),
-            external_speech=(str, ...),
-            physical_action=(action_type, ...),
-        ),
+        return _TURN_MODEL
+    action_type = Literal.__getitem__(actions)
+    scenario_model = _create_model(
+        "ScenarioTurnOutput",
+        __config__=ConfigDict(extra="forbid", frozen=True),
+        thought_trace=(str, ...),
+        external_speech=(str, ...),
+        physical_action=(action_type, ...),
     )
+    return scenario_model
 
 
 def _rescale(value: float) -> float:
@@ -142,14 +158,13 @@ class LlamaCppBackend:
     def _grammar(
         self, model: type[BaseModel], max_chars: dict[str, int] | None = None
     ) -> object:
-        schema = model.model_json_schema()  # type: ignore[misc]
+        schema: dict[str, object] = model.model_json_schema()
         # Grammar-enforced length caps: a prompt-only "at most N tokens" is soft, and a free
         # string field can otherwise run to max_tokens and truncate the JSON mid-string.
+        properties = cast(dict[str, dict[str, object]], schema["properties"])
         for field, limit in (max_chars or {}).items():
-            schema["properties"][field]["maxLength"] = limit
-        return self._grammar_factory.from_json_schema(
-            json.dumps(schema, separators=(",", ":"))  # type: ignore[misc]
-        )
+            properties[field]["maxLength"] = limit
+        return self._grammar_factory.from_json_schema(json.dumps(schema, separators=(",", ":")))
 
     def _normalize(self, call: str, raw: dict[str, object]) -> None:
         for field in _UNIT_INTERVAL_FIELDS:
@@ -191,15 +206,15 @@ class LlamaCppBackend:
                 f"{call}: output hit max_tokens={max_tokens} before the JSON closed"
             )
         # strict=False: the model can emit raw newlines/tabs inside JSON strings.
-        raw = json.loads(content, strict=False)  # type: ignore[misc]
+        raw: object = json.loads(content, strict=False)
         if isinstance(raw, dict):
             self._normalize(call, cast(dict[str, object], raw))
-        return model.model_validate(raw)  # type: ignore[misc]
+        return model.model_validate(raw)
 
     def count_tokens(self, text: str) -> int:
         """Model-tokenizer length of ``text`` (falls back to whitespace words)."""
-        tokenize = getattr(self._client, "tokenize", None)
-        if tokenize is None:
+        tokenize: object = getattr(self._client, "tokenize", None)
+        if not callable(tokenize):
             return len(text.split())
         return len(cast(list[int], tokenize(text.encode("utf-8"), add_bos=False)))
 
@@ -214,7 +229,7 @@ class LlamaCppBackend:
             "Appraise the situation as the person described below would, in the moment. "
             "Return only a JSON object with float scores between 0.0 and 1.0.",
             f"{prefix}\nobservable_event={env.observable_event}",
-            AppraisalVec,
+            _APPRAISAL_MODEL,
             self._cfg.default_sampling_temperature,
             self._cfg.appraisal_max_tokens,
             self._cfg.token_load_floor,
@@ -242,7 +257,7 @@ class LlamaCppBackend:
             modulation.max_reasoning_tokens + self._cfg.structured_output_overhead_tokens,
             modulation.min_p,
         )
-        output = CorticalTurnOutput.model_validate(result.model_dump())
+        output = cast(CorticalTurnOutput, _TURN_MODEL.model_validate_json(result.model_dump_json()))
         self._dialogue_history.extend(
             (f"event={env.observable_event}", f"speech={output.external_speech}")
         )
@@ -262,7 +277,7 @@ class LlamaCppBackend:
             "Recall this moment in the first person, as the person described would remember "
             "it afterwards. Return only the requested structured consolidation.",
             prompt,
-            ConsolidationOutput,
+            _CONSOLIDATION_MODEL,
             self._cfg.default_sampling_temperature,
             modulation.consolidation_budget + self._cfg.structured_output_overhead_tokens,
             self._cfg.token_load_floor,
@@ -293,7 +308,7 @@ class LlamaCppBackend:
             "recall",
             "Answer from memory, in the first person. Return only the requested JSON.",
             prompt,
-            RecallOutput,
+            _RECALL_MODEL,
             modulation.sampling_temperature,
             modulation.max_reasoning_tokens + self._cfg.structured_output_overhead_tokens,
             modulation.min_p,

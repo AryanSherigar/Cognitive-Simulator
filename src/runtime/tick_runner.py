@@ -120,7 +120,9 @@ class TickRunner:
                 self.memory.embed(post.observable_event),
                 modulation.threat_retrieval_bias,
                 # Throttled memory budget: fewer traces reach the prompt under load.
-                cfg.model_copy(update={"retrieval_limit": modulation.memory_budget}),
+                cfg.model_copy(
+                    update=cast(dict[str, object], {"retrieval_limit": modulation.memory_budget})
+                ),
             )
         )
 
