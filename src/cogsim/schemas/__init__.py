@@ -6,6 +6,7 @@ from .cognition import (
     RecallOutput,
 )
 from .config import SimConfig
+from .copying import validated_copy
 from .env import EnvState, Exteroception, Interoception
 from .memory import MemoryTrace
 
@@ -20,4 +21,5 @@ __all__ = [
     "ModulationSignal",
     "RecallOutput",
     "SimConfig",
+    "validated_copy",
 ]

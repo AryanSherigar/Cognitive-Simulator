@@ -19,7 +19,7 @@ from cogsim.cortical.mock_backend import MockCorticalBackend
 from cogsim.cortical.protocol import CorticalBackend
 from cogsim.memory.embedding import Embedder, HashEmbedder, SentenceTransformerEmbedder
 from cogsim.memory.store import MemoryStore
-from cogsim.schemas import MemoryTrace, SimConfig
+from cogsim.schemas import MemoryTrace, SimConfig, validated_copy
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PERSONA_DIR = REPO_ROOT / "data" / "personas"
@@ -46,16 +46,13 @@ def persona_paths() -> list[Path]:
 
 def persona_cfg(raw: dict[str, object], base: SimConfig | None = None) -> SimConfig:
     base = base or SimConfig()
-    return base.model_copy(
-        update={
-            "persona_adrenaline_sensitivity": float(
-                cast(float, raw.get("persona_adrenaline_sensitivity", 1.0))
-            ),
-            "persona_hpa_sensitivity": float(cast(float, raw.get("persona_hpa_sensitivity", 1.0))),
-            "authority_deference_prior": float(
-                cast(float, raw.get("authority_deference_prior", 0.5))
-            ),
-        }
+    return validated_copy(
+        base,
+        persona_adrenaline_sensitivity=float(
+            cast(float, raw.get("persona_adrenaline_sensitivity", 1.0))
+        ),
+        persona_hpa_sensitivity=float(cast(float, raw.get("persona_hpa_sensitivity", 1.0))),
+        authority_deference_prior=float(cast(float, raw.get("authority_deference_prior", 0.5))),
     )
 
 
@@ -73,8 +70,11 @@ def build_persona_prefix(raw: dict[str, object]) -> str:
     return "\n".join(lines)
 
 
-def make_embedder(backend: str) -> Embedder:
-    return HashEmbedder() if backend == "mock" else SentenceTransformerEmbedder()
+def make_embedder(backend: str, cfg: SimConfig | None = None) -> Embedder:
+    """Mock runs use the hash embedder sized by ``SimConfig.somatic_embedding_dimensions``."""
+    if backend == "mock":
+        return HashEmbedder((cfg or SimConfig()).somatic_embedding_dimensions)
+    return SentenceTransformerEmbedder()
 
 
 def seed_memory(raw: dict[str, object], embedder: Embedder) -> MemoryStore:
@@ -82,8 +82,8 @@ def seed_memory(raw: dict[str, object], embedder: Embedder) -> MemoryStore:
     for item in cast(list[object], raw.get("memories", [])):
         trace = MemoryTrace.model_validate(item)
         store.append(
-            trace.model_copy(
-                update={"narrative_embedding": embedder.embed(trace.subjective_narrative)}
+            validated_copy(
+                trace, narrative_embedding=embedder.embed(trace.subjective_narrative)
             )
         )
     return store

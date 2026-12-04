@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import cast
 
 from cogsim.body_engine.engine import appraise_state, prepare_state
 from cogsim.body_engine.logger import GroundTruthLog
@@ -14,6 +13,7 @@ from cogsim.schemas import (
     MemoryTrace,
     ModulationSignal,
     SimConfig,
+    validated_copy,
 )
 
 from .lesions import LesionConfig
@@ -47,11 +47,8 @@ class TickRunner:
 
     def _pre_appraisal(self, env: EnvState, dt_sec: float, cfg: SimConfig) -> EnvState:
         pre = prepare_state(env, env.interoception, dt_sec, cfg)
-        return pre.model_copy(
-            update=cast(
-                dict[str, object],
-                {"tick": env.tick + 1, "timestamp_sec": env.timestamp_sec + dt_sec},
-            )
+        return validated_copy(
+            pre, tick=env.tick + 1, timestamp_sec=env.timestamp_sec + dt_sec
         )
 
     def _modulation(
@@ -98,7 +95,7 @@ class TickRunner:
                 consolidation_budget=cfg.max_consolidation_tokens,
                 cognitive_load=0.0,
             )
-        return modulation.model_copy(update=updates)
+        return validated_copy(modulation, **updates)
 
     def _retrieve(
         self, post: EnvState, modulation: ModulationSignal, cfg: SimConfig
@@ -115,9 +112,7 @@ class TickRunner:
                 self.memory.embed(post.observable_event),
                 modulation.threat_retrieval_bias,
                 # Throttled memory budget: fewer traces reach the prompt under load.
-                cfg.model_copy(
-                    update=cast(dict[str, object], {"retrieval_limit": modulation.memory_budget})
-                ),
+                validated_copy(cfg, retrieval_limit=modulation.memory_budget),
             )
         )
 
@@ -184,33 +179,23 @@ class TickRunner:
     def step(self, env: EnvState, dt_sec: float = 1.0) -> TickResult:
         # cooldown_removal: set cooldown to zero so every trace is eligible for retrieval.
         cfg_update = {"cooldown_ticks": 0} if self.lesions.cooldown_removal else {}
-        cfg = self.cfg.model_copy(update=cast(dict[str, object], cfg_update))
+        cfg = validated_copy(self.cfg, **cfg_update)
         pre = self._pre_appraisal(env, dt_sec, cfg)
         appraisal = self.backend.appraise(pre)
         post = appraise_state(pre, appraisal, cfg)
         # sam_hpa_bypass: clamp all arousal hormones to 0.0 in EnvState before logging/modulation.
         if self.lesions.sam_hpa_bypass or self.lesions.disembodied:
-            post = post.model_copy(
-                update=cast(
-                    dict[str, object],
-                    {
-                        "interoception": post.interoception.model_copy(
-                            update=cast(
-                                dict[str, object],
-                                {
-                                    "adrenaline": 0.0,
-                                    "hpa_precursor": 0.0,
-                                    "cortisol": 0.0,
-                                    "fatigue": 0.0,
-                                    "allostatic_load": 0.0,
-                                    "sympathetic_overload": False,
-                                    "parasympathetic_shutdown": False,
-                                },
-                            )
-                        ),
-                    },
-                )
+            zeroed = validated_copy(
+                post.interoception,
+                adrenaline=0.0,
+                hpa_precursor=0.0,
+                cortisol=0.0,
+                fatigue=0.0,
+                allostatic_load=0.0,
+                sympathetic_overload=False,
+                parasympathetic_shutdown=False,
             )
+            post = validated_copy(post, interoception=zeroed)
         modulation = self._modulation(appraisal, post, cfg)
         memories = self._retrieve(post, modulation, cfg)
         output = self.backend.formulate(post, modulation, memories)

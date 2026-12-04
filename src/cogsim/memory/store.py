@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import cast
 
-from cogsim.schemas import Interoception, MemoryTrace, SimConfig
+from cogsim.schemas import Interoception, MemoryTrace, SimConfig, validated_copy
 
 from .embedding import Embedder, HashEmbedder
 from .scoring import score_trace
@@ -59,9 +59,7 @@ class MemoryStore:
         selected = ranked[: cfg.retrieval_limit]
         for index, trace in enumerate(self._traces):
             if trace in selected:
-                self._traces[index] = trace.model_copy(
-                    update=cast(dict[str, object], {"last_retrieved_tick": current_tick})
-                )
+                self._traces[index] = validated_copy(trace, last_retrieved_tick=current_tick)
         return selected
 
     def consolidate_offline(self, current_tick: int, cfg: SimConfig) -> None:

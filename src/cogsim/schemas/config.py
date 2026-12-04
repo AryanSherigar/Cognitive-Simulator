@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class SimConfig(BaseModel):
@@ -47,7 +47,6 @@ class SimConfig(BaseModel):
     ambient_loud_threshold: float = Field(default=65, ge=0)
     close_distance_threshold: float = Field(default=1.0, ge=0)
     many_actors_threshold: int = Field(default=3, ge=0)
-    max_prompt_memories: int = Field(default=3, gt=0)
     somatic_embedding_dimensions: int = Field(default=8, gt=0)
     appraisal_authority_weight: float = Field(default=0.5, ge=0, le=1)
     threat_load_weight: float = Field(default=0.55, ge=0, le=1)
@@ -82,4 +81,21 @@ class SimConfig(BaseModel):
     # How to treat appraisal/salience scores outside [0, 1]: "rescale" maps 0-5/0-10/0-100
     # scales into [0, 1] (and records the event); "reject" raises.
     out_of_range_policy: Literal["rescale", "reject"] = "rescale"
-    cooldown_removal_steering_bonus: float = Field(default=0.15, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _ranges_are_ordered(self) -> Self:
+        lux = (self.lighting_dim_threshold, self.lighting_harsh_threshold)
+        db = (self.ambient_loud_threshold, self.ambient_alarm_threshold)
+        thought = (self.min_reasoning_tokens, self.max_reasoning_tokens)
+        stored = (self.min_consolidation_tokens, self.max_consolidation_tokens)
+        # (name, (low, high), strict)
+        ordered: tuple[tuple[str, tuple[float, float], bool], ...] = (
+            ("lighting dim < harsh", lux, True),
+            ("ambient loud < alarm", db, True),
+            ("reasoning tokens min <= max", thought, False),
+            ("consolidation tokens min <= max", stored, False),
+        )
+        for name, (low, high), strict in ordered:
+            if low > high or (strict and low == high):
+                raise ValueError(f"SimConfig requires {name} (got {low}, {high})")
+        return self

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import cast
 
-from cogsim.schemas import EnvState, Exteroception, Interoception
+from cogsim.schemas import EnvState, Exteroception, Interoception, validated_copy
 
 SCENARIO_DIR = Path(__file__).resolve().parent.parent / "data" / "scenarios"
 
@@ -56,9 +56,8 @@ def next_state(state: EnvState) -> EnvState:
     touch tick/timestamp, otherwise turns are skipped (previously 0,1,3,5,5,5 were shown).
     """
     turn = _turns()[min(state.tick, len(_turns()) - 1)]
-    return state.model_copy(
-        update={
-            "exteroception": _exteroception(turn),
-            "observable_event": cast(str, turn["observable_event"]),
-        }
+    return validated_copy(
+        state,
+        exteroception=_exteroception(turn),
+        observable_event=cast(str, turn["observable_event"]),
     )

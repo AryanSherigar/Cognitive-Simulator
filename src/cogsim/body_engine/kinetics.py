@@ -1,7 +1,6 @@
 import math
-from typing import cast
 
-from cogsim.schemas import AppraisalVec, Interoception, SimConfig
+from cogsim.schemas import AppraisalVec, Interoception, SimConfig, validated_copy
 
 
 def _bounded(value: float) -> float:
@@ -38,16 +37,16 @@ def step_decay(state: Interoception, dt_sec: float, cfg: SimConfig) -> Interocep
         state.fatigue * math.exp(-cfg.fatigue_recovery_rate * dt_sec)
         + cfg.fatigue_accumulation_rate * state.allostatic_load * dt_sec
     )
-    update = {
-            "adrenaline": _bounded(adrenaline),
-            "hpa_precursor": _bounded(precursor),
-            "cortisol": _bounded(cortisol),
-            "allostatic_load": _bounded(allostatic_load),
-            "fatigue": _bounded(fatigue),
-            "sympathetic_overload": False,
-            "parasympathetic_shutdown": False,
-        }
-    return state.model_copy(update=cast(dict[str, object], update))
+    return validated_copy(
+        state,
+        adrenaline=_bounded(adrenaline),
+        hpa_precursor=_bounded(precursor),
+        cortisol=_bounded(cortisol),
+        allostatic_load=_bounded(allostatic_load),
+        fatigue=_bounded(fatigue),
+        sympathetic_overload=False,
+        parasympathetic_shutdown=False,
+    )
 
 
 def apply_appraisal_impulse(
@@ -75,10 +74,10 @@ def apply_appraisal_impulse(
         + cfg.shutdown_allostatic_weight * state.allostatic_load
         >= cfg.shutdown_threshold
     )
-    update = {
-            "adrenaline": adrenaline,
-            "hpa_precursor": precursor,
-            "sympathetic_overload": overload,
-            "parasympathetic_shutdown": shutdown,
-        }
-    return state.model_copy(update=cast(dict[str, object], update))
+    return validated_copy(
+        state,
+        adrenaline=adrenaline,
+        hpa_precursor=precursor,
+        sympathetic_overload=overload,
+        parasympathetic_shutdown=shutdown,
+    )
