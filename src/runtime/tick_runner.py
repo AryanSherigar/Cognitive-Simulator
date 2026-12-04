@@ -29,6 +29,9 @@ class TickResult:
     # The modulation actually applied this tick (after lesions), so evals report the real
     # reasoning_mode / token budget instead of re-deriving them with a different rule.
     modulation: ModulationSignal
+    # RFC-002: the stake terms actually applied to the impulse this tick (after lesions).
+    party_term: float = 0.0
+    principle_term: float = 0.0
 
 
 class TickRunner:
@@ -230,4 +233,6 @@ class TickRunner:
             memories=memories,
             consolidation=consolidation,
             modulation=modulation,
+            party_term=party,
+            principle_term=principle,
         )

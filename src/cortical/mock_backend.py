@@ -16,6 +16,11 @@ class MockCorticalBackend:
     def __init__(self, seed: int = 0, cfg: SimConfig | None = None) -> None:
         self._random = random.Random(seed)
         self._cfg = cfg or SimConfig()
+        self.action_space: tuple[str, ...] = ()
+
+    def begin_episode(self, actions: tuple[str, ...]) -> None:
+        """Start a new episode (RFC-002 Gate 6): set the action space for later turns."""
+        self.action_space = tuple(actions)
 
     def appraise(self, env: EnvState) -> AppraisalVec:
         event = env.observable_event.lower()

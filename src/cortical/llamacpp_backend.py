@@ -150,6 +150,17 @@ class LlamaCppBackend:
         # Every normalization of model output is recorded here for telemetry.
         self.validation_events: list[ValidationEvent] = []
 
+    def begin_episode(self, actions: tuple[str, ...]) -> None:
+        """Start a fresh episode on the loaded model: clear dialogue, set the action space.
+
+        Used by RFC-002 Gate 6 so a dilemma after a chronic-load preload differs from the rest
+        condition only in physiological state, not in prompt history.
+        """
+        self._dialogue_history.clear()
+        self._last_prefix = b""
+        self._action_space = tuple(actions)
+        self._turn_output_model = _turn_model(self._action_space)
+
     # ── helpers ──────────────────────────────────────────────────────────────
 
     def _prompt_assembler(self) -> PromptAssembler:
