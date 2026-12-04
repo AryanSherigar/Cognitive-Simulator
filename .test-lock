@@ -1,3 +1,4 @@
 tests/test_packaging.py
 tests/test_config.py
 tests/test_drives.py
+tests/test_memory_store.py

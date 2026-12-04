@@ -14,7 +14,22 @@ class MemoryStore:
         self._embedder = embedder or HashEmbedder()
         self._traces: list[MemoryTrace] = []
 
+    @classmethod
+    def load(cls, path: Path, embedder: Embedder | None = None) -> "MemoryStore":
+        """Restore a store written by ``snapshot``; later snapshots default to ``path``."""
+        store = cls(path, embedder)
+        payload = cast(list[object], json.loads(path.read_text(encoding="utf-8")))
+        for item in payload:
+            store.append(MemoryTrace.model_validate(item))
+        return store
+
+    @property
+    def traces(self) -> tuple[MemoryTrace, ...]:
+        return tuple(self._traces)
+
     def append(self, trace: MemoryTrace) -> None:
+        if self.get(trace.trace_id) is not None:
+            raise ValueError(f"duplicate trace_id {trace.trace_id!r}")
         self._traces.append(trace)
 
     def get(self, trace_id: str) -> MemoryTrace | None:
@@ -51,15 +66,14 @@ class MemoryStore:
                 cfg,
             )
 
-        ranked = sorted(
-            candidates,
-            key=ranking,
-            reverse=True,
-        )
-        selected = ranked[: cfg.retrieval_limit]
-        for index, trace in enumerate(self._traces):
-            if trace in selected:
-                self._traces[index] = validated_copy(trace, last_retrieved_tick=current_tick)
+        selected = sorted(candidates, key=ranking, reverse=True)[: cfg.retrieval_limit]
+        selected_ids = {trace.trace_id for trace in selected}
+        self._traces = [
+            validated_copy(trace, last_retrieved_tick=current_tick)
+            if trace.trace_id in selected_ids
+            else trace
+            for trace in self._traces
+        ]
         return selected
 
     def consolidate_offline(self, current_tick: int, cfg: SimConfig) -> None:
@@ -70,20 +84,10 @@ class MemoryStore:
                 if trace.salience_score >= cfg.low_salience_prune_threshold
             ]
 
-    def snapshot(self) -> None:
-        if self._path is None:
-            return
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(
-            json.dumps(
-                cast(
-                    list[dict[str, object]],
-                    [
-                        trace.model_dump(mode="json")  # type: ignore[misc]
-                        for trace in self._traces
-                    ],
-                ),
-                sort_keys=True,
-            ),
-            encoding="utf-8",
-        )
+    def snapshot(self, path: Path | None = None) -> None:
+        target = path or self._path
+        if target is None:
+            raise ValueError("snapshot needs a path (none given and none set on the store)")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        body = ",".join(trace.model_dump_json() for trace in self._traces)
+        target.write_text(f"[{body}]", encoding="utf-8")

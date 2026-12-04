@@ -8,18 +8,22 @@ def _jaccard(left: tuple[str, ...], right: tuple[str, ...]) -> float:
     return len(a & b) / len(a | b) if a or b else 0.0
 
 
-def _somatic_similarity(left: Interoception, right: Interoception) -> float:
-    values_left = (left.adrenaline, left.hpa_precursor, left.cortisol, left.fatigue, left.pain)
-    values_right = (
-        right.adrenaline,
-        right.hpa_precursor,
-        right.cortisol,
-        right.fatigue,
-        right.pain,
+def _somatic_vector(state: Interoception) -> tuple[float, ...]:
+    return (
+        state.adrenaline,
+        state.hpa_precursor,
+        state.cortisol,
+        state.fatigue,
+        state.pain,
+        state.allostatic_load,
     )
-    distance = math.sqrt(
-        sum((a - b) ** 2 for a, b in zip(values_left, values_right, strict=True))
-    ) / math.sqrt(5)
+
+
+def somatic_similarity(left: Interoception, right: Interoception) -> float:
+    """1 - normalised Euclidean distance over the continuous body variables (all in [0, 1])."""
+    a, b = _somatic_vector(left), _somatic_vector(right)
+    squared = sum((x - y) ** 2 for x, y in zip(a, b, strict=True))
+    distance = math.sqrt(squared) / math.sqrt(len(a))
     return 1.0 - min(1.0, distance)
 
 
@@ -41,7 +45,7 @@ def score_trace(
 ) -> float:
     return (
         cfg.tag_score_weight * _jaccard(trace.sensory_tags, sensory_tags)
-        + cfg.somatic_score_weight * _somatic_similarity(trace.somatic_signature, somatic_state)
+        + cfg.somatic_score_weight * somatic_similarity(trace.somatic_signature, somatic_state)
         + cfg.embedding_score_weight * _cosine(trace.narrative_embedding, narrative_embedding)
         + cfg.threat_score_weight * trace.salience_score * threat_retrieval_bias
     )
