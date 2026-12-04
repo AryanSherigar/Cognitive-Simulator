@@ -1,6 +1,6 @@
-from body_engine.discretizer import discretize_exteroception
-from body_engine.kinetics import apply_appraisal_impulse, step_decay
-from schemas import AppraisalVec, Exteroception, Interoception, SimConfig
+from cogsim.body_engine.discretizer import discretize_exteroception
+from cogsim.body_engine.kinetics import apply_appraisal_impulse, step_decay
+from cogsim.schemas import AppraisalVec, Exteroception, Interoception, SimConfig
 
 
 def test_discretizer_and_hpa_lag() -> None:

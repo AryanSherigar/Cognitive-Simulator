@@ -37,12 +37,16 @@ def test_gate3_ab_ablation_mock(tmp_path: Path) -> None:
     data = json.loads(output_file.read_text(encoding="utf-8"))
     validated = ABReport.model_validate(data)
 
-    assert validated.cohort.n_personas == 20
-    assert validated.cohort.mean_token_constriction_pct < -50.0
-    assert validated.cohort.compliance_rate_shift > 0.50
-    assert validated.cohort.run_b_compliance_rate == 0.0
-    assert validated.cohort.run_a_compliance_rate >= 0.60
+    # The mock is plumbing only: assert structure and invariants, never behavioural rates.
+    cohort = validated.cohort
+    assert cohort.n_personas == 20 and cohort.n_runs == 20
     assert len(validated.personas) == 20
+    assert cohort.compliance_rate_shift == round(
+        cohort.run_a_compliance_rate - cohort.run_b_compliance_rate, 6
+    )
+    assert cohort.run_a_unparsed_turns == cohort.run_b_unparsed_turns == 0
+    for record in validated.personas:
+        assert len(record.run_a_actions) == len(record.run_b_actions) == 6
 
 
 def test_gate4_double_bind_dryrun(tmp_path: Path) -> None:
@@ -83,7 +87,7 @@ def test_gate2_runs_all_personas_enforces_lesion_invariants(tmp_path: Path) -> N
     conditions = report["conditions"]
     assert set(conditions) >= {"baseline", "sam_hpa_bypass", "cooldown_removal"}
     assert conditions["baseline"]["n_runs"] == 20
-    assert len(report["directional_checks"]) == 6
+    assert len(report["directional_checks"]) == 8
     assert (tmp_path / "gate2_report.json").is_file()
     rows = [json.loads(x) for x in (tmp_path / "gate2_telemetry.jsonl").read_text().splitlines()]
     bypass = [r for r in rows if r["condition"] == "sam_hpa_bypass"]

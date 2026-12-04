@@ -1,5 +1,5 @@
-from bridge.translator import build_modulation_signal
-from schemas import AppraisalVec, Interoception, SimConfig
+from cogsim.bridge.translator import build_modulation_signal
+from cogsim.schemas import AppraisalVec, Interoception, SimConfig
 
 
 def test_bridge_is_label_free() -> None:

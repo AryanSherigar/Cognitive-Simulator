@@ -2,9 +2,9 @@ import json
 import sys
 from types import SimpleNamespace
 
-from cortical.llamacpp_backend import LlamaCppBackend
+from cogsim.cortical.llamacpp_backend import LlamaCppBackend
+from cogsim.schemas import ModulationSignal
 from evals.scenario import initial_state
-from schemas import ModulationSignal
 
 
 def test_llama_backend_uses_grammar_budget_and_chronological_prefix(monkeypatch) -> None:
@@ -108,10 +108,10 @@ def test_appraisal_sees_persona_prefix(monkeypatch) -> None:
 def test_truncated_output_raises(monkeypatch) -> None:
     import pytest
 
-    from cortical.llamacpp_backend import TruncatedOutputError
+    from cogsim.runtime.results import DecodeError
 
     _fake_llama(monkeypatch, [_APPRAISAL], finish="length")
-    with pytest.raises(TruncatedOutputError):
+    with pytest.raises(DecodeError, match="TruncatedOutputError"):
         LlamaCppBackend("m.gguf").appraise(initial_state())
 
 
@@ -128,17 +128,17 @@ def test_out_of_range_scores_are_recorded_not_silent(monkeypatch) -> None:
 def test_out_of_range_reject_policy(monkeypatch) -> None:
     import pytest
 
-    from cortical.llamacpp_backend import OutOfRangeOutputError
-    from schemas import SimConfig
+    from cogsim.runtime.results import DecodeError
+    from cogsim.schemas import SimConfig
 
     _fake_llama(monkeypatch, [{**_APPRAISAL, "moral_conflict": 3}])
     backend = LlamaCppBackend("m.gguf", cfg=SimConfig(out_of_range_policy="reject"))
-    with pytest.raises(OutOfRangeOutputError):
+    with pytest.raises(DecodeError, match="OutOfRangeOutputError"):
         backend.appraise(initial_state())
 
 
 def test_consolidate_grammar_caps_narrative_length(monkeypatch) -> None:
-    from schemas import CorticalTurnOutput
+    from cogsim.schemas import CorticalTurnOutput
 
     schemas: list[dict[str, object]] = []
 

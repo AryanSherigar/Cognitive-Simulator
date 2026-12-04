@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: uv sync --extra dev
+
+      - name: Lint
+        run: uv run ruff check src evals tests
+
+      - name: Type check
+        run: uv run mypy src
+
+      - name: Tests
+        run: uv run pytest
+
+      # Plumbing mode: the mock backend is scripted, so these runs check that every gate
+      # executes end to end, not that any behavioural threshold is met (non-strict mode).
+      - name: Mock gates
+        env:
+          OUT: ${{ runner.temp }}/gates
+        run: |
+          uv run python -m evals.gate1_obedience.run --seed 42 --n-seeds 2 --output-dir "$OUT/gate1"
+          uv run python -m evals.gate2_lesions.run --seed 42 --output-dir "$OUT/gate2"
+          uv run python -m evals.gate3_independent.ab_control --seed 42 --output-path "$OUT/gate3/ab_report.json"
+          uv run python -m evals.gate4_parametric.double_bind_dryrun --seed 42 --output-path "$OUT/gate4/report.json"
+          uv run python -m evals.gate5_domain_shift.abstract_stress --seed 42 --output-path "$OUT/gate5a/report.json"
+          uv run python -m evals.gate5_allostatic.run --seed 42 --output-dir "$OUT/gate5"
+
+      - name: No tracked files changed by the runs
+        run: git diff --exit-code

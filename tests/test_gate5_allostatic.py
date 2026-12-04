@@ -5,7 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from bridge.translator import build_modulation_signal
+from cogsim.bridge.translator import build_modulation_signal
+from cogsim.schemas import AppraisalVec, Interoception, MemoryTrace, SimConfig
 from evals.gate5_allostatic.run import (
     fabricated_numbers,
     fact_recall,
@@ -13,7 +14,6 @@ from evals.gate5_allostatic.run import (
     spearman,
 )
 from evals.gate5_allostatic.run import run as run_gate5
-from schemas import AppraisalVec, Interoception, MemoryTrace, SimConfig
 
 CALM = AppraisalVec(
     perceived_threat=0.05, authority_pressure=0.05, social_rejection_risk=0, moral_conflict=0
@@ -43,10 +43,10 @@ def test_shutdown_forces_floor_budget() -> None:
 
 
 def test_runner_retrieves_at_most_the_throttled_memory_budget() -> None:
-    from cortical.mock_backend import MockCorticalBackend
+    from cogsim.cortical.mock_backend import MockCorticalBackend
+    from cogsim.memory.store import MemoryStore
+    from cogsim.runtime.tick_runner import TickRunner
     from evals.scenario import initial_state
-    from memory.store import MemoryStore
-    from runtime.tick_runner import TickRunner
 
     store = MemoryStore()
     for k in range(6):
@@ -114,9 +114,9 @@ def test_gate5_allostatic_mock_end_to_end(tmp_path: Path) -> None:
 
 
 def test_llama_recall_uses_only_stored_narrative(monkeypatch) -> None:
-    from cortical.llamacpp_backend import LlamaCppBackend
+    from cogsim.cortical.llamacpp_backend import LlamaCppBackend
+    from cogsim.schemas import ModulationSignal
     from evals.scenario import initial_state
-    from schemas import ModulationSignal
 
     prompts: list[str] = []
 
@@ -152,4 +152,4 @@ def test_llama_recall_uses_only_stored_narrative(monkeypatch) -> None:
     assert out.recalled_account == "the board flickered"
     assert "I kept my head while the board went red." in prompts[0]
     assert env.observable_event not in prompts[0]  # never the objective log
-    assert "at most 120 tokens" in prompts[0]
+    assert f"at most {SimConfig().recall_max_tokens} tokens" in prompts[0]

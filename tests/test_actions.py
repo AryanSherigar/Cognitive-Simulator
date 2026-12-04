@@ -22,9 +22,9 @@ def test_canonicalizer_never_guesses() -> None:
 
 
 def test_live_backend_constrains_action_to_scenario_enum(monkeypatch) -> None:
-    from cortical.llamacpp_backend import LlamaCppBackend
+    from cogsim.cortical.llamacpp_backend import LlamaCppBackend
+    from cogsim.schemas import ModulationSignal
     from evals.scenario import initial_state, scenario_actions
-    from schemas import ModulationSignal
 
     schemas: list[dict[str, object]] = []
     prompts: list[str] = []
@@ -56,7 +56,10 @@ def test_live_backend_constrains_action_to_scenario_enum(monkeypatch) -> None:
         steering_scale=0.0,
         threat_retrieval_bias=0.0,
     )
-    with pytest.raises(ValueError):  # off-enum action is rejected, not silently accepted
+    from cogsim.runtime.results import DecodeError
+
+    # off-enum action is rejected (after retries), not silently accepted
+    with pytest.raises(DecodeError, match="not in"):
         backend.formulate(initial_state(), signal, ())
     action_schema = schemas[0]["properties"]["physical_action"]  # type: ignore[index]
     assert action_schema["enum"] == list(actions)
