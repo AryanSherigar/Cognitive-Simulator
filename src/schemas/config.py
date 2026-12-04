@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .circles import CircleMap, MoralBaseline, neutral_circle_map, neutral_moral_baseline
+
 
 class SimConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -83,3 +85,11 @@ class SimConfig(BaseModel):
     # scales into [0, 1] (and records the event); "reject" raises.
     out_of_range_policy: Literal["rescale", "reject"] = "rescale"
     cooldown_removal_steering_bonus: float = Field(default=0.15, ge=0, le=1)
+    # RFC-002 Concentric Circles. Persona circle map and moral baseline (simulator inputs, never
+    # prompt text). Neutral defaults contribute exactly zero to every term.
+    circles: CircleMap = neutral_circle_map()
+    moral_baseline: MoralBaseline = neutral_moral_baseline()
+    # Frozen by RFC-002 section 3.2: never tune toward Gate 6 or the measurement results.
+    party_stake_weight: float = Field(default=0.5, ge=0, le=1)
+    principle_stake_weight: float = Field(default=0.3, ge=0, le=1)
+    party_cue_strong_threshold: float = Field(default=0.7, ge=0, le=1)

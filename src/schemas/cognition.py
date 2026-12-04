@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .circles import PartyCue
+
 
 class AppraisalVec(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -26,6 +28,8 @@ class ModulationSignal(BaseModel):
     cognitive_load: float = Field(default=0.0, ge=0, le=1)
     memory_budget: int = Field(default=3, ge=1)  # traces retrieved into the prompt tail
     consolidation_budget: int = Field(default=256, ge=16)  # tokens for the stored narrative
+    # RFC-002: visceral cues bound to the characters at stake (no labels, no numbers).
+    party_cues: tuple[PartyCue, ...] = ()
 
 
 class CorticalTurnOutput(BaseModel):

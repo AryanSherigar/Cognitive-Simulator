@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .circles import PartyStake, PrincipleStake
+
 
 class Exteroception(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -37,3 +39,6 @@ class EnvState(BaseModel):
     exteroception: Exteroception
     interoception: Interoception
     observable_event: str
+    # RFC-002: who and which principles are at stake this tick (objective, scenario-authored).
+    party_stakes: tuple[PartyStake, ...] = ()
+    principle_stakes: tuple[PrincipleStake, ...] = ()

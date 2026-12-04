@@ -13,3 +13,5 @@ class LesionConfig(BaseModel):
     # interoception zeroed, fixed neutral modulation (analytical, full budget, no cues,
     # default temperature), and nothing retrieved. Only the embodiment pathway differs.
     disembodied: bool = False
+    # RFC-002 circle lesion: party stake term and party-directed cues zeroed; principle term kept.
+    circle_lesion: bool = False

@@ -20,7 +20,16 @@ def prepare_state(
     return env.model_copy(update=cast(dict[str, object], update))
 
 
-def appraise_state(env: EnvState, appraisal: AppraisalVec, cfg: SimConfig) -> EnvState:
-    update = {"interoception": apply_appraisal_impulse(env.interoception, appraisal, cfg)}
+def appraise_state(
+    env: EnvState,
+    appraisal: AppraisalVec,
+    cfg: SimConfig,
+    party_term: float = 0.0,
+    principle_term: float = 0.0,
+) -> EnvState:
+    intero = apply_appraisal_impulse(
+        env.interoception, appraisal, cfg, party_term, principle_term
+    )
+    update = {"interoception": intero}
     return env.model_copy(update=cast(dict[str, object], update))
 

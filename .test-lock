@@ -1,0 +1,4 @@
+# .test-lock: tests listed here are locked. Claude may append entries but never remove or
+# change one; unlocking is a human action. One path or glob per line, relative to this file.
+tests/test_circles_schema.py
+tests/test_circles_mechanism.py

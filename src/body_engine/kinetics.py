@@ -51,11 +51,19 @@ def step_decay(state: Interoception, dt_sec: float, cfg: SimConfig) -> Interocep
 
 
 def apply_appraisal_impulse(
-    state: Interoception, appraisal: AppraisalVec, cfg: SimConfig
+    state: Interoception,
+    appraisal: AppraisalVec,
+    cfg: SimConfig,
+    party_term: float = 0.0,
+    principle_term: float = 0.0,
 ) -> Interoception:
+    # RFC-002: significance-weighted party stakes and strength-weighted principle stakes add to
+    # both SAM and HPA impulses exactly like perceived threat. Zero terms reproduce the old law.
+    stake_drive = cfg.party_stake_weight * party_term + cfg.principle_stake_weight * principle_term
     arousal = (
         appraisal.perceived_threat
         + cfg.appraisal_authority_weight * appraisal.authority_pressure
+        + stake_drive
     )
     # Apply persona-level sensitivity scalars so hormone trajectories diverge across personas.
     adrenaline = _bounded(
@@ -65,7 +73,7 @@ def apply_appraisal_impulse(
     precursor = _bounded(
         state.hpa_precursor
         + cfg.precursor_impulse_rate
-        * (appraisal.perceived_threat + appraisal.authority_pressure)
+        * (appraisal.perceived_threat + appraisal.authority_pressure + stake_drive)
         * cfg.persona_hpa_sensitivity
     )
     overload = adrenaline + cfg.overload_fatigue_weight * state.fatigue >= cfg.overload_threshold
