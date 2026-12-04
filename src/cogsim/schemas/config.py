@@ -55,6 +55,11 @@ class SimConfig(BaseModel):
     # the bridge load alongside acute threat and fatigue.
     cortisol_load_weight: float = Field(default=0.25, ge=0, le=1)
     allostatic_load_weight: float = Field(default=0.35, ge=0, le=1)
+    # Social drives feed the load only when calibrated: 0.0 keeps v0.1 behaviour unchanged.
+    rejection_load_weight: float = Field(default=0.0, ge=0, le=1)
+    conflict_load_weight: float = Field(default=0.0, ge=0, le=1)
+    # Fatigue's contribution to the authority drive (lowered resistance to pressure).
+    authority_fatigue_weight: float = Field(default=1.0, ge=0)
     # At load 1 the memory budget shrinks by this fraction of retrieval_limit (min 1 trace).
     memory_throttle: float = Field(default=0.67, ge=0, le=1)
     # Encoding narrowing: the stored narrative's token budget shrinks with load.

@@ -7,6 +7,7 @@ from .cognition import (
 )
 from .config import SimConfig
 from .copying import validated_copy
+from .drives import DriveVector
 from .env import EnvState, Exteroception, Interoception
 from .memory import MemoryTrace
 
@@ -14,6 +15,7 @@ __all__ = [
     "AppraisalVec",
     "ConsolidationOutput",
     "CorticalTurnOutput",
+    "DriveVector",
     "EnvState",
     "Exteroception",
     "Interoception",
