@@ -56,7 +56,7 @@ def test_daily_consolidation_prunes_low_salience_and_keeps_core_belief() -> None
                 salience_score=salience,
             )
         )
-    store.consolidate_offline(1440, SimConfig())
+    store.consolidate_offline(86000.0, 86400.0, SimConfig())
     assert [trace.trace_id for trace in store.retrieve(1440, (), state, (), 0, SimConfig())] == [
         "core"
     ]

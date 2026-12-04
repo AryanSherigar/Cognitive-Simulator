@@ -174,7 +174,6 @@ class TickRunner:
             salience_score=consolidation.salience_score,
         )
         self.memory.append(trace)
-        self.memory.consolidate_offline(post.tick, self.cfg)
         return consolidation
 
     def step(self, env: EnvState, dt_sec: float = 1.0) -> TickResult:
@@ -201,6 +200,7 @@ class TickRunner:
         memories = self._retrieve(post, modulation, cfg)
         output = self.backend.formulate(post, modulation, memories)
         consolidation = self._persist(post, modulation, output)
+        self.memory.consolidate_offline(env.timestamp_sec, post.timestamp_sec, cfg)
         return TickResult(
             env=post,
             output=output,

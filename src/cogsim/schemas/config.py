@@ -34,7 +34,8 @@ class SimConfig(BaseModel):
     min_reasoning_tokens: int = Field(default=64, ge=64)
     max_reasoning_tokens: int = Field(default=1024, le=1024)
     cooldown_ticks: int = Field(default=3, ge=0)
-    consolidation_interval_ticks: int = Field(default=1440, gt=0)
+    # Offline consolidation runs each time simulated time crosses a multiple of this (24 h).
+    consolidation_interval_sec: float = Field(default=86400.0, gt=0)
     low_salience_prune_threshold: float = Field(default=0.2, ge=0, le=1)
     retrieval_limit: int = Field(default=3, gt=0)
     tag_score_weight: float = Field(default=0.35, ge=0)

@@ -79,8 +79,12 @@ class MemoryStore:
         ]
         return selected
 
-    def consolidate_offline(self, current_tick: int, cfg: SimConfig) -> None:
-        if current_tick % cfg.consolidation_interval_ticks == 0:
+    def consolidate_offline(
+        self, previous_timestamp_sec: float, current_timestamp_sec: float, cfg: SimConfig
+    ) -> None:
+        """Prune low-salience traces when simulated time crosses a consolidation boundary."""
+        interval = cfg.consolidation_interval_sec
+        if current_timestamp_sec // interval > previous_timestamp_sec // interval:
             self._traces = [
                 trace
                 for trace in self._traces
