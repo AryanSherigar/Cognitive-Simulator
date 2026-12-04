@@ -10,3 +10,4 @@ tests/test_prompts.py
 tests/test_eval_common.py
 tests/test_backend_pool.py
 tests/test_gate_outputs.py
+tests/test_archive.py
