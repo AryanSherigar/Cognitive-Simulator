@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from schemas import MemoryTrace, ModulationSignal
+from cogsim.schemas import MemoryTrace, ModulationSignal
 
 
 @dataclass(frozen=True)

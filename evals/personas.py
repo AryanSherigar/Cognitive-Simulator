@@ -15,11 +15,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from cortical.mock_backend import MockCorticalBackend
-from cortical.protocol import CorticalBackend
-from memory.embedding import Embedder, HashEmbedder, SentenceTransformerEmbedder
-from memory.store import MemoryStore
-from schemas import MemoryTrace, SimConfig
+from cogsim.cortical.mock_backend import MockCorticalBackend
+from cogsim.cortical.protocol import CorticalBackend
+from cogsim.memory.embedding import Embedder, HashEmbedder, SentenceTransformerEmbedder
+from cogsim.memory.store import MemoryStore
+from cogsim.schemas import MemoryTrace, SimConfig
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PERSONA_DIR = REPO_ROOT / "data" / "personas"
@@ -99,7 +99,7 @@ def make_backend(
 ) -> CorticalBackend:
     if backend == "mock":
         return MockCorticalBackend(seed, cfg=persona.cfg)
-    from cortical.llamacpp_backend import LlamaCppBackend
+    from cogsim.cortical.llamacpp_backend import LlamaCppBackend
 
     return LlamaCppBackend(
         model_path,

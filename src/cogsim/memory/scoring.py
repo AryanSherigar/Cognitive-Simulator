@@ -1,6 +1,6 @@
 import math
 
-from schemas import Interoception, MemoryTrace, SimConfig
+from cogsim.schemas import Interoception, MemoryTrace, SimConfig
 
 
 def _jaccard(left: tuple[str, ...], right: tuple[str, ...]) -> float:

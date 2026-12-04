@@ -1,6 +1,6 @@
 import random
 
-from schemas import (
+from cogsim.schemas import (
     AppraisalVec,
     ConsolidationOutput,
     CorticalTurnOutput,

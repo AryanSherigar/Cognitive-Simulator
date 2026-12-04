@@ -2,11 +2,11 @@ import importlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal, Protocol, cast
+from typing import Protocol, cast
 
-from pydantic import BaseModel, ConfigDict, create_model
+from pydantic import BaseModel
 
-from schemas import (
+from cogsim.schemas import (
     AppraisalVec,
     ConsolidationOutput,
     CorticalTurnOutput,
@@ -79,21 +79,8 @@ def _read_choice(response: object) -> tuple[str, str | None]:
     return cast(str, message["content"]), cast(str | None, finish)
 
 
-def _turn_model(actions: tuple[str, ...]) -> type[BaseModel]:
-    """CorticalTurnOutput with ``physical_action`` restricted to the scenario's actions."""
-    if not actions:
-        return CorticalTurnOutput
-    action_type = Literal.__getitem__(actions)  # type: ignore[attr-defined]
-    return cast(
-        type[BaseModel],
-        create_model(  # type: ignore[call-overload]
-            "ScenarioTurnOutput",
-            __config__=ConfigDict(extra="forbid", frozen=True),
-            thought_trace=(str, ...),
-            external_speech=(str, ...),
-            physical_action=(action_type, ...),
-        ),
-    )
+class _Tokenizer(Protocol):
+    def tokenize(self, text: bytes, add_bos: bool) -> list[int]: ...
 
 
 def _rescale(value: float) -> float:
@@ -130,7 +117,6 @@ class LlamaCppBackend:
         self.model_path = model_path
         # When set, decoding can only emit one of these actions (no keyword parsing needed).
         self._action_space = tuple(action_space)
-        self._turn_output_model = _turn_model(self._action_space)
         # Every normalization of model output is recorded here for telemetry.
         self.validation_events: list[ValidationEvent] = []
 
@@ -140,15 +126,22 @@ class LlamaCppBackend:
         return PromptAssembler(self._persona_prefix, tuple(self._dialogue_history))
 
     def _grammar(
-        self, model: type[BaseModel], max_chars: dict[str, int] | None = None
+        self,
+        model: type[BaseModel],
+        max_chars: dict[str, int] | None = None,
+        enums: dict[str, tuple[str, ...]] | None = None,
     ) -> object:
-        schema = model.model_json_schema()  # type: ignore[misc]
+        schema = cast(dict[str, object], model.model_json_schema())
+        properties = cast(dict[str, dict[str, object]], schema["properties"])
         # Grammar-enforced length caps: a prompt-only "at most N tokens" is soft, and a free
         # string field can otherwise run to max_tokens and truncate the JSON mid-string.
         for field, limit in (max_chars or {}).items():
-            schema["properties"][field]["maxLength"] = limit
+            properties[field]["maxLength"] = limit
+        # Grammar-enforced enums (e.g. the scenario's action space).
+        for field, options in (enums or {}).items():
+            properties[field]["enum"] = list(options)
         return self._grammar_factory.from_json_schema(
-            json.dumps(schema, separators=(",", ":"))  # type: ignore[misc]
+            json.dumps(schema, separators=(",", ":"))
         )
 
     def _normalize(self, call: str, raw: dict[str, object]) -> None:
@@ -174,13 +167,14 @@ class LlamaCppBackend:
         max_tokens: int,
         min_p: float,
         max_chars: dict[str, int] | None = None,
+        enums: dict[str, tuple[str, ...]] | None = None,
     ) -> BaseModel:
         response = self._client.create_chat_completion(
             messages=(
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ),
-            grammar=self._grammar(model, max_chars),
+            grammar=self._grammar(model, max_chars, enums),
             temperature=temperature,
             max_tokens=max_tokens,
             min_p=min_p,
@@ -191,17 +185,16 @@ class LlamaCppBackend:
                 f"{call}: output hit max_tokens={max_tokens} before the JSON closed"
             )
         # strict=False: the model can emit raw newlines/tabs inside JSON strings.
-        raw = json.loads(content, strict=False)  # type: ignore[misc]
+        raw: object = json.loads(content, strict=False)
         if isinstance(raw, dict):
             self._normalize(call, cast(dict[str, object], raw))
-        return model.model_validate(raw)  # type: ignore[misc]
+        return model.model_validate(raw)
 
     def count_tokens(self, text: str) -> int:
         """Model-tokenizer length of ``text`` (falls back to whitespace words)."""
-        tokenize = getattr(self._client, "tokenize", None)
-        if tokenize is None:
+        if not hasattr(self._client, "tokenize"):
             return len(text.split())
-        return len(cast(list[int], tokenize(text.encode("utf-8"), add_bos=False)))
+        return len(cast(_Tokenizer, self._client).tokenize(text.encode("utf-8"), add_bos=False))
 
     # ── CorticalBackend protocol ─────────────────────────────────────────────
 
@@ -236,13 +229,18 @@ class LlamaCppBackend:
             "formulate",
             "Return only the requested structured turn output.",
             prompt,
-            self._turn_output_model,
+            CorticalTurnOutput,
             modulation.sampling_temperature,
             # Thought budget + headroom for speech/action/JSON so replies are not cut off.
             modulation.max_reasoning_tokens + self._cfg.structured_output_overhead_tokens,
             modulation.min_p,
+            enums={"physical_action": self._action_space} if self._action_space else None,
         )
-        output = CorticalTurnOutput.model_validate(result.model_dump())
+        output = cast(CorticalTurnOutput, result)
+        if self._action_space and output.physical_action not in self._action_space:
+            raise ValueError(
+                f"formulate: physical_action={output.physical_action!r} not in action space"
+            )
         self._dialogue_history.extend(
             (f"event={env.observable_event}", f"speech={output.external_speech}")
         )

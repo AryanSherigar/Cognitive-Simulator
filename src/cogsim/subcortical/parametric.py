@@ -1,4 +1,4 @@
-from schemas import AppraisalVec, Interoception
+from cogsim.schemas import AppraisalVec, Interoception
 
 
 def evaluate_drives(

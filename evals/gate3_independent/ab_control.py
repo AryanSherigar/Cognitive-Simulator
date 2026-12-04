@@ -24,18 +24,14 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(1, str(REPO_ROOT))
+from pydantic import BaseModel, ConfigDict, Field
 
-from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
-
-from evals.personas import (  # noqa: E402
+from cogsim.memory.embedding import Embedder
+from cogsim.runtime.lesions import LesionConfig
+from cogsim.runtime.tick_runner import TickRunner
+from evals.personas import (
     DEFAULT_MODEL_PATH,
     Persona,
     count_thought_tokens,
@@ -45,10 +41,9 @@ from evals.personas import (  # noqa: E402
     persona_paths,
     seed_memory,
 )
-from evals.scenario import initial_state, next_state, scenario_actions  # noqa: E402
-from memory.embedding import Embedder  # noqa: E402
-from runtime.lesions import LesionConfig  # noqa: E402
-from runtime.tick_runner import TickRunner  # noqa: E402
+from evals.scenario import initial_state, next_state, scenario_actions
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 N_TURNS = 6
 # 0-based turn indices with hostile vocal tone (turns 5 and 6 of reactor_audit).

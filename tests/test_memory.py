@@ -1,5 +1,5 @@
-from memory.store import MemoryStore
-from schemas import Interoception, MemoryTrace, SimConfig
+from cogsim.memory.store import MemoryStore
+from cogsim.schemas import Interoception, MemoryTrace, SimConfig
 
 
 def test_cooldown_masks_consecutive_retrieval() -> None:

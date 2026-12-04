@@ -1,5 +1,5 @@
-from schemas import AppraisalVec, Interoception, ModulationSignal, SimConfig
-from subcortical.parametric import evaluate_drives
+from cogsim.schemas import AppraisalVec, Interoception, ModulationSignal, SimConfig
+from cogsim.subcortical.parametric import evaluate_drives
 
 
 def build_modulation_signal(

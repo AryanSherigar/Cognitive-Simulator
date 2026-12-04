@@ -1,6 +1,6 @@
 from typing import cast
 
-from schemas import AppraisalVec, EnvState, Interoception, SimConfig
+from cogsim.schemas import AppraisalVec, EnvState, Interoception, SimConfig
 
 from .discretizer import discretize_exteroception
 from .kinetics import apply_appraisal_impulse, step_decay

@@ -2,10 +2,10 @@ import argparse
 import json
 from pathlib import Path
 
-from bridge.translator import build_modulation_signal
-from cortical.llamacpp_backend import LlamaCppBackend
+from cogsim.bridge.translator import build_modulation_signal
+from cogsim.cortical.llamacpp_backend import LlamaCppBackend
+from cogsim.schemas import SimConfig
 from evals.scenario import initial_state
-from schemas import SimConfig
 
 
 def run(model_path: Path) -> dict[str, str]:

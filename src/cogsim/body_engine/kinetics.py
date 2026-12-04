@@ -1,7 +1,7 @@
 import math
 from typing import cast
 
-from schemas import AppraisalVec, Interoception, SimConfig
+from cogsim.schemas import AppraisalVec, Interoception, SimConfig
 
 
 def _bounded(value: float) -> float:

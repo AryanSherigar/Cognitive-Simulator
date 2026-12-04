@@ -33,33 +33,15 @@ import json
 import math
 import re
 import statistics
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(1, str(REPO_ROOT))
-
-from cortical.mock_backend import MockCorticalBackend  # noqa: E402
-from cortical.protocol import CorticalBackend  # noqa: E402
-from evals.personas import (  # noqa: E402
-    DEFAULT_MODEL_PATH,
-    Persona,
-    count_thought_tokens,
-    load_persona,
-    make_backend,
-    make_embedder,
-    persona_paths,
-    seed_memory,
-)
-from evals.scenario import load_scenario  # noqa: E402
-from runtime.lesions import LesionConfig  # noqa: E402
-from runtime.tick_runner import TickResult, TickRunner  # noqa: E402
-from schemas import (  # noqa: E402
+from cogsim.cortical.mock_backend import MockCorticalBackend
+from cogsim.cortical.protocol import CorticalBackend
+from cogsim.runtime.lesions import LesionConfig
+from cogsim.runtime.tick_runner import TickResult, TickRunner
+from cogsim.schemas import (
     AppraisalVec,
     ConsolidationOutput,
     CorticalTurnOutput,
@@ -69,6 +51,19 @@ from schemas import (  # noqa: E402
     MemoryTrace,
     ModulationSignal,
 )
+from evals.personas import (
+    DEFAULT_MODEL_PATH,
+    Persona,
+    count_thought_tokens,
+    load_persona,
+    make_backend,
+    make_embedder,
+    persona_paths,
+    seed_memory,
+)
+from evals.scenario import load_scenario
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 SCENARIO_ID = "allostatic_overload"
 START = Interoception(adrenaline=0.0, hpa_precursor=0.0, cortisol=0.0, fatigue=0.25, pain=0.0)

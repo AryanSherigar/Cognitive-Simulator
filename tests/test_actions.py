@@ -22,9 +22,9 @@ def test_canonicalizer_never_guesses() -> None:
 
 
 def test_live_backend_constrains_action_to_scenario_enum(monkeypatch) -> None:
-    from cortical.llamacpp_backend import LlamaCppBackend
+    from cogsim.cortical.llamacpp_backend import LlamaCppBackend
+    from cogsim.schemas import ModulationSignal
     from evals.scenario import initial_state, scenario_actions
-    from schemas import ModulationSignal
 
     schemas: list[dict[str, object]] = []
     prompts: list[str] = []

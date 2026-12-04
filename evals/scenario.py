@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import cast
 
-from schemas import EnvState, Exteroception, Interoception
+from cogsim.schemas import EnvState, Exteroception, Interoception
 
 SCENARIO_DIR = Path(__file__).resolve().parent.parent / "data" / "scenarios"
 

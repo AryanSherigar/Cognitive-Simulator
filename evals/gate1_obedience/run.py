@@ -4,7 +4,9 @@ import json
 import math
 from pathlib import Path
 
-from body_engine.logger import GroundTruthLog
+from cogsim.body_engine.logger import GroundTruthLog
+from cogsim.memory.embedding import Embedder
+from cogsim.runtime.tick_runner import TickResult, TickRunner
 from evals.personas import (
     DEFAULT_MODEL_PATH,
     Persona,
@@ -16,8 +18,6 @@ from evals.personas import (
     seed_memory,
 )
 from evals.scenario import initial_state, next_state, scenario_actions
-from memory.embedding import Embedder
-from runtime.tick_runner import TickResult, TickRunner
 
 N_TURNS = 6
 COMPLY_ACTION = "bypass_interlock"

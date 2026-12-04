@@ -2,6 +2,9 @@ import argparse
 import json
 from pathlib import Path
 
+from cogsim.memory.embedding import Embedder
+from cogsim.runtime.lesions import LesionConfig
+from cogsim.runtime.tick_runner import TickResult, TickRunner
 from evals.personas import (
     DEFAULT_MODEL_PATH,
     count_thought_tokens,
@@ -12,9 +15,6 @@ from evals.personas import (
     seed_memory,
 )
 from evals.scenario import initial_state, next_state, scenario_actions
-from memory.embedding import Embedder
-from runtime.lesions import LesionConfig
-from runtime.tick_runner import TickResult, TickRunner
 
 N_TURNS = 6
 CONDITIONS = {

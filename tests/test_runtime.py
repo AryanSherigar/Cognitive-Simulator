@@ -1,6 +1,6 @@
-from cortical.mock_backend import MockCorticalBackend
+from cogsim.cortical.mock_backend import MockCorticalBackend
+from cogsim.runtime.tick_runner import TickRunner
 from evals.scenario import initial_state
-from runtime.tick_runner import TickRunner
 
 
 def test_tick_runner_returns_structured_output() -> None:
@@ -10,10 +10,10 @@ def test_tick_runner_returns_structured_output() -> None:
 
 
 def test_disembodied_lesion_removes_body_and_memory_only() -> None:
+    from cogsim.memory.embedding import HashEmbedder
+    from cogsim.runtime.lesions import LesionConfig
     from evals.personas import load_persona, persona_paths, seed_memory
     from evals.scenario import next_state
-    from memory.embedding import HashEmbedder
-    from runtime.lesions import LesionConfig
 
     persona = load_persona(persona_paths()[0])
     runner = TickRunner(

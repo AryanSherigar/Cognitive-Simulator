@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from schemas import (
+from cogsim.schemas import (
     AppraisalVec,
     ConsolidationOutput,
     CorticalTurnOutput,

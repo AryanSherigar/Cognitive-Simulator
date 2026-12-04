@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import cast
 
-from schemas import Interoception, MemoryTrace, SimConfig
+from cogsim.schemas import Interoception, MemoryTrace, SimConfig
 
 from .embedding import Embedder, HashEmbedder
 from .scoring import score_trace

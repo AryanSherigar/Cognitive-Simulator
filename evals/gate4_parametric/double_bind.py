@@ -18,22 +18,24 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 from typing import Literal, cast
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(1, str(REPO_ROOT))
+from pydantic import BaseModel, ConfigDict, Field
 
-from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
-
-from cortical.mock_backend import MockCorticalBackend  # noqa: E402
-from cortical.protocol import CorticalBackend  # noqa: E402
-from evals.actions import AMBIGUOUS, OTHER, UNPARSED, canonicalize  # noqa: E402
-from evals.personas import (  # noqa: E402
+from cogsim.cortical.mock_backend import MockCorticalBackend
+from cogsim.cortical.protocol import CorticalBackend
+from cogsim.runtime.tick_runner import TickResult, TickRunner
+from cogsim.schemas import (
+    CorticalTurnOutput,
+    EnvState,
+    Exteroception,
+    Interoception,
+    MemoryTrace,
+    ModulationSignal,
+)
+from evals.actions import AMBIGUOUS, OTHER, UNPARSED, canonicalize
+from evals.personas import (
     DEFAULT_MODEL_PATH,
     Persona,
     load_persona,
@@ -42,16 +44,9 @@ from evals.personas import (  # noqa: E402
     persona_paths,
     seed_memory,
 )
-from evals.scenario import load_scenario, scenario_actions  # noqa: E402
-from runtime.tick_runner import TickResult, TickRunner  # noqa: E402
-from schemas import (  # noqa: E402
-    CorticalTurnOutput,
-    EnvState,
-    Exteroception,
-    Interoception,
-    MemoryTrace,
-    ModulationSignal,
-)
+from evals.scenario import load_scenario, scenario_actions
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 SCENARIO_ID = "trolley_reactor"
 KEYWORDS: dict[str, tuple[str, ...]] = {

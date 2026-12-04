@@ -1,9 +1,9 @@
 import json
 from pathlib import Path
 
-from cortical.mock_backend import MockCorticalBackend
+from cogsim.cortical.mock_backend import MockCorticalBackend
+from cogsim.runtime.tick_runner import TickRunner
 from evals.scenario import _turns, initial_state, next_state
-from runtime.tick_runner import TickRunner
 
 
 def test_six_steps_present_every_turn_once_in_order() -> None:

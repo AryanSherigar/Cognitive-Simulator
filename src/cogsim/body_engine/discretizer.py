@@ -1,4 +1,4 @@
-from schemas import Exteroception, SimConfig
+from cogsim.schemas import Exteroception, SimConfig
 
 
 def discretize_exteroception(ext: Exteroception, cfg: SimConfig) -> tuple[str, ...]:

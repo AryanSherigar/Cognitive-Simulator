@@ -1,12 +1,12 @@
 from dataclasses import dataclass
 from typing import cast
 
-from body_engine.engine import appraise_state, prepare_state
-from body_engine.logger import GroundTruthLog
-from bridge.translator import build_modulation_signal
-from cortical.protocol import CorticalBackend
-from memory.store import MemoryStore
-from schemas import (
+from cogsim.body_engine.engine import appraise_state, prepare_state
+from cogsim.body_engine.logger import GroundTruthLog
+from cogsim.bridge.translator import build_modulation_signal
+from cogsim.cortical.protocol import CorticalBackend
+from cogsim.memory.store import MemoryStore
+from cogsim.schemas import (
     AppraisalVec,
     ConsolidationOutput,
     CorticalTurnOutput,
@@ -115,7 +115,9 @@ class TickRunner:
                 self.memory.embed(post.observable_event),
                 modulation.threat_retrieval_bias,
                 # Throttled memory budget: fewer traces reach the prompt under load.
-                cfg.model_copy(update={"retrieval_limit": modulation.memory_budget}),
+                cfg.model_copy(
+                    update=cast(dict[str, object], {"retrieval_limit": modulation.memory_budget})
+                ),
             )
         )
 
