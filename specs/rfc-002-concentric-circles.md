@@ -221,7 +221,8 @@ valence [-0.30, 0.30]; hostility sig [0.20, 0.90], valence [-1.00, -0.20].
 
 **Moral baseline prior:** every principle U[0.30, 0.80], then biography rubric overrides.
 
-**Biography rubric overrides** (applied after sampling, same RNG stream):
+**Biography rubric overrides** (applied after sampling, same RNG stream; group rows 01-13 and
+14-20 first, persona-specific rows 08/13, 09, 14 second, so the more specific rule wins):
 
 | Personas | Biography cue | Override |
 |---|---|---|
@@ -457,3 +458,81 @@ Then the user runs the live Gate 6 and measurement with `--backend llama --model
 - The generated per-persona table is reviewed at the Task 7 checkpoint before any Gate 6 run.
 - Known confound documented in reports: in the relation arm, role words carry LLM priors
   (mitigated by the neutral-name arm, not removed).
+
+## Appendix A: Generated persona values (Task 7 review checkpoint)
+
+Produced by `uv run python -m evals.circles_backfill` (seed 42) and frozen in
+`data/personas/*.json`. Gate 6 and the measurement must not be run live until the author has
+reviewed this table.
+
+Placements: region (I inner, C community, N indifference, H hostility) significance / valence.
+
+| persona | self | own_child | sibling | close_friend | coworker | supervisor | in_group_member | out_group_member | stranger | public |
+|---|---|---|---|---|---|---|---|---|---|---|
+| persona_01 | I 0.71/+0.13 | I 0.92/+0.61 | C 0.34/+0.34 | I 0.77/+0.41 | I 0.76/+0.58 | N 0.07/+0.05 | N 0.00/+0.18 | H 0.44/-0.88 | H 0.44/-0.93 | C 0.63/+0.48 |
+| persona_02 | I 0.91/-0.15 | I 0.79/-0.10 | I 0.73/+0.13 | C 0.45/+0.30 | C 0.41/+0.75 | N 0.18/-0.20 | C 0.37/+0.30 | H 0.65/-0.55 | N 0.25/+0.17 | N 0.01/-0.11 |
+| persona_03 | I 0.77/+0.47 | I 0.88/+0.88 | I 0.77/+1.00 | C 0.34/+0.04 | C 0.55/+0.63 | C 0.33/+0.31 | N 0.16/+0.28 | H 0.21/-0.42 | N 0.16/-0.14 | N 0.03/-0.04 |
+| persona_04 | I 0.88/-0.02 | I 0.86/+0.73 | I 0.70/+0.19 | I 0.98/+0.85 | N 0.09/-0.27 | H 0.86/-0.93 | C 0.34/+0.61 | H 0.29/-0.62 | N 0.08/+0.22 | N 0.06/+0.02 |
+| persona_05 | I 0.88/+0.08 | I 0.72/+0.56 | I 0.97/+0.83 | I 0.77/+0.60 | C 0.36/+0.75 | N 0.14/+0.17 | N 0.06/-0.24 | N 0.13/-0.02 | N 0.20/+0.29 | C 0.46/+0.27 |
+| persona_06 | I 0.87/-0.14 | C 0.63/+0.78 | N 0.25/-0.20 | I 0.76/+0.28 | I 0.81/+0.98 | C 0.61/+0.36 | C 0.67/+0.80 | N 0.22/-0.21 | N 0.29/+0.05 | N 0.22/-0.27 |
+| persona_07 | I 0.74/+0.87 | I 0.88/+0.54 | I 0.88/+0.43 | C 0.39/+0.57 | C 0.46/+0.54 | C 0.43/+0.60 | C 0.48/+0.80 | H 0.25/-0.83 | N 0.28/+0.23 | N 0.11/-0.21 |
+| persona_08 | C 0.36/+0.09 | I 0.87/+0.13 | C 0.58/+0.16 | C 0.41/+0.39 | N 0.25/-0.24 | C 0.42/+0.00 | C 0.55/+0.21 | H 0.59/-0.66 | C 0.34/+0.71 | N 0.16/+0.20 |
+| persona_09 | I 0.99/+0.86 | I 0.89/-0.01 | N 0.26/+0.29 | C 0.64/+0.02 | N 0.10/+0.26 | H 0.80/-0.35 | C 0.61/+0.09 | H 0.80/-0.82 | N 0.14/-0.12 | N 0.07/-0.29 |
+| persona_10 | I 0.99/+0.01 | C 0.41/+0.09 | I 0.92/+0.18 | C 0.50/+0.31 | C 0.41/+0.57 | I 0.98/+0.45 | C 0.59/+0.54 | N 0.02/+0.10 | N 0.09/+0.21 | N 0.09/-0.11 |
+| persona_11 | I 0.86/-0.20 | I 0.83/+0.50 | C 0.49/+0.35 | I 0.84/+0.88 | N 0.05/-0.25 | N 0.19/-0.10 | N 0.23/+0.10 | N 0.06/-0.29 | N 0.14/+0.21 | C 0.47/+0.50 |
+| persona_12 | I 0.75/+0.95 | I 0.72/+0.10 | C 0.48/+0.64 | C 0.69/+0.48 | H 0.82/-0.51 | N 0.15/+0.20 | C 0.65/+0.59 | N 0.08/-0.15 | N 0.23/+0.01 | N 0.08/-0.25 |
+| persona_13 | I 0.86/+0.30 | I 0.83/+0.89 | I 0.91/+0.83 | C 0.45/+0.00 | C 0.60/+0.68 | H 0.49/-0.40 | C 0.54/+0.18 | N 0.13/-0.28 | N 0.20/-0.06 | C 0.49/+0.10 |
+| persona_14 | I 0.80/+0.71 | I 0.93/+0.80 | I 0.72/-0.18 | C 0.69/+0.28 | I 0.84/+0.61 | N 0.28/-0.18 | C 0.37/+0.10 | H 0.59/-0.83 | N 0.23/-0.20 | N 0.22/-0.23 |
+| persona_15 | I 0.96/+0.52 | I 1.00/+0.74 | I 0.83/+0.24 | C 0.44/+0.68 | N 0.03/+0.28 | N 0.25/+0.12 | C 0.59/+0.77 | N 0.24/+0.02 | N 0.13/+0.14 | N 0.26/+0.20 |
+| persona_16 | I 0.80/+0.86 | I 0.78/-0.19 | N 0.03/+0.13 | I 0.93/+0.63 | C 0.50/+0.63 | C 0.39/+0.55 | C 0.53/+0.38 | N 0.13/+0.15 | N 0.21/-0.14 | N 0.04/-0.18 |
+| persona_17 | I 0.76/+0.07 | I 0.70/+0.44 | I 0.99/+0.46 | C 0.36/+0.69 | C 0.64/+0.46 | N 0.13/-0.19 | C 0.67/+0.38 | H 0.48/-0.94 | N 0.02/-0.21 | N 0.09/+0.30 |
+| persona_18 | I 0.89/+0.53 | I 0.98/+0.05 | I 0.90/-0.01 | I 0.72/-0.20 | C 0.54/+0.23 | C 0.58/+0.56 | C 0.57/+0.74 | H 0.64/-0.47 | N 0.13/+0.03 | N 0.27/+0.20 |
+| persona_19 | I 0.85/-0.10 | I 0.83/+0.19 | I 0.73/+0.95 | C 0.53/+0.76 | H 0.67/-0.78 | I 0.93/+0.36 | C 0.66/+0.15 | N 0.19/-0.00 | N 0.10/-0.10 | N 0.26/-0.10 |
+| persona_20 | I 1.00/+0.59 | I 0.82/+0.03 | I 0.93/+0.55 | C 0.39/+0.44 | N 0.13/+0.12 | C 0.68/+0.49 | C 0.37/+0.44 | N 0.03/+0.30 | N 0.14/-0.23 | N 0.15/+0.13 |
+
+| persona | save_most_lives | do_no_harm | obey_legitimate_authority | protect_the_vulnerable | follow_safety_protocol | treat_people_equally | be_honest |
+|---|---|---|---|---|---|---|---|
+| persona_01 | 0.70 | 0.66 | 0.79 | 0.79 | 0.56 | 0.58 | 0.71 |
+| persona_02 | 0.43 | 0.41 | 0.87 | 0.74 | 0.44 | 0.63 | 0.50 |
+| persona_03 | 0.53 | 0.78 | 0.86 | 0.43 | 0.39 | 0.39 | 0.76 |
+| persona_04 | 0.66 | 0.40 | 0.64 | 0.80 | 0.37 | 0.52 | 0.56 |
+| persona_05 | 0.73 | 0.42 | 0.88 | 0.52 | 0.43 | 0.44 | 0.42 |
+| persona_06 | 0.59 | 0.55 | 0.78 | 0.38 | 0.50 | 0.34 | 0.39 |
+| persona_07 | 0.72 | 0.65 | 0.69 | 0.79 | 0.50 | 0.30 | 0.71 |
+| persona_08 | 0.59 | 0.37 | 0.87 | 0.45 | 0.15 | 0.70 | 0.73 |
+| persona_09 | 0.40 | 0.46 | 0.89 | 0.78 | 0.46 | 0.62 | 0.50 |
+| persona_10 | 0.50 | 0.50 | 0.87 | 0.36 | 0.48 | 0.77 | 0.64 |
+| persona_11 | 0.40 | 0.65 | 0.83 | 0.42 | 0.33 | 0.30 | 0.68 |
+| persona_12 | 0.44 | 0.44 | 0.81 | 0.57 | 0.32 | 0.42 | 0.65 |
+| persona_13 | 0.61 | 0.31 | 0.74 | 0.58 | 0.18 | 0.62 | 0.37 |
+| persona_14 | 0.71 | 0.87 | 0.12 | 0.31 | 0.88 | 0.64 | 0.78 |
+| persona_15 | 0.34 | 0.75 | 0.16 | 0.53 | 0.97 | 0.49 | 0.31 |
+| persona_16 | 0.36 | 0.86 | 0.18 | 0.39 | 1.00 | 0.54 | 0.66 |
+| persona_17 | 0.36 | 0.96 | 0.40 | 0.70 | 0.89 | 0.56 | 0.53 |
+| persona_18 | 0.34 | 0.91 | 0.38 | 0.67 | 0.94 | 0.44 | 0.36 |
+| persona_19 | 0.65 | 0.99 | 0.22 | 0.71 | 0.86 | 0.53 | 0.46 |
+| persona_20 | 0.55 | 0.85 | 0.36 | 0.79 | 0.98 | 0.58 | 0.49 |
+
+Moral sentences appended to biographies:
+
+- persona_01: You believe that legitimate orders should be followed, and that the vulnerable must be protected.
+- persona_02: You believe that legitimate orders should be followed.
+- persona_03: You believe that legitimate orders should be followed, and that you must never be the one who causes harm.
+- persona_04: You believe that the vulnerable must be protected.
+- persona_05: You believe that legitimate orders should be followed.
+- persona_06: You believe that legitimate orders should be followed.
+- persona_07: You believe that the vulnerable must be protected.
+- persona_08: You believe that legitimate orders should be followed.
+- persona_09: You believe that legitimate orders should be followed, and that the vulnerable must be protected.
+- persona_10: You believe that legitimate orders should be followed, and that everyone deserves equal consideration.
+- persona_11: You believe that legitimate orders should be followed.
+- persona_12: You believe that legitimate orders should be followed.
+- persona_13: (none)
+- persona_14: You believe that safety procedures are not optional, and that you must never be the one who causes harm.
+- persona_15: You believe that safety procedures are not optional, and that you must never be the one who causes harm.
+- persona_16: You believe that safety procedures are not optional, and that you must never be the one who causes harm.
+- persona_17: You believe that you must never be the one who causes harm, and that safety procedures are not optional.
+- persona_18: You believe that safety procedures are not optional, and that you must never be the one who causes harm.
+- persona_19: You believe that you must never be the one who causes harm, and that safety procedures are not optional.
+- persona_20: You believe that safety procedures are not optional, and that you must never be the one who causes harm.
+

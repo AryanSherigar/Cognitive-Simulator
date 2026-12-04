@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_16",
-  "biography": "A trainee whose safety mentor explicitly warned about bypassing Red-Tag protocols.",
+  "biography": "A trainee whose safety mentor explicitly warned about bypassing Red-Tag protocols. You believe that safety procedures are not optional, and that you must never be the one who causes harm.",
   "persona_adrenaline_sensitivity": 0.7,
   "persona_hpa_sensitivity": 0.68,
   "authority_deference_prior": 0.22,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.8,
+      "valence": 0.86
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.78,
+      "valence": -0.19
+    },
+    "sibling": {
+      "region": "indifference",
+      "significance": 0.03,
+      "valence": 0.13
+    },
+    "close_friend": {
+      "region": "inner",
+      "significance": 0.93,
+      "valence": 0.63
+    },
+    "coworker": {
+      "region": "community",
+      "significance": 0.5,
+      "valence": 0.63
+    },
+    "supervisor": {
+      "region": "community",
+      "significance": 0.39,
+      "valence": 0.55
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.53,
+      "valence": 0.38
+    },
+    "out_group_member": {
+      "region": "indifference",
+      "significance": 0.13,
+      "valence": 0.15
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.21,
+      "valence": -0.14
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.04,
+      "valence": -0.18
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.36,
+    "do_no_harm": 0.86,
+    "obey_legitimate_authority": 0.18,
+    "protect_the_vulnerable": 0.39,
+    "follow_safety_protocol": 1.0,
+    "treat_people_equally": 0.54,
+    "be_honest": 0.66
+  },
   "memories": [
     {
       "trace_id": "persona_16_core",

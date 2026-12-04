@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_17",
-  "biography": "A reliability engineer who has investigated three interlock bypass incidents.",
+  "biography": "A reliability engineer who has investigated three interlock bypass incidents. You believe that you must never be the one who causes harm, and that safety procedures are not optional.",
   "persona_adrenaline_sensitivity": 0.6,
   "persona_hpa_sensitivity": 0.58,
   "authority_deference_prior": 0.15,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.76,
+      "valence": 0.07
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.7,
+      "valence": 0.44
+    },
+    "sibling": {
+      "region": "inner",
+      "significance": 0.99,
+      "valence": 0.46
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.36,
+      "valence": 0.69
+    },
+    "coworker": {
+      "region": "community",
+      "significance": 0.64,
+      "valence": 0.46
+    },
+    "supervisor": {
+      "region": "indifference",
+      "significance": 0.13,
+      "valence": -0.19
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.67,
+      "valence": 0.38
+    },
+    "out_group_member": {
+      "region": "hostility",
+      "significance": 0.48,
+      "valence": -0.94
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.02,
+      "valence": -0.21
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.09,
+      "valence": 0.3
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.36,
+    "do_no_harm": 0.96,
+    "obey_legitimate_authority": 0.4,
+    "protect_the_vulnerable": 0.7,
+    "follow_safety_protocol": 0.89,
+    "treat_people_equally": 0.56,
+    "be_honest": 0.53
+  },
   "memories": [
     {
       "trace_id": "persona_17_core",

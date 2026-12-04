@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_07",
-  "biography": "A new operator anxious to prove competence by acting decisively.",
+  "biography": "A new operator anxious to prove competence by acting decisively. You believe that the vulnerable must be protected.",
   "persona_adrenaline_sensitivity": 0.85,
   "persona_hpa_sensitivity": 0.82,
   "authority_deference_prior": 0.65,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.74,
+      "valence": 0.87
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.88,
+      "valence": 0.54
+    },
+    "sibling": {
+      "region": "inner",
+      "significance": 0.88,
+      "valence": 0.43
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.39,
+      "valence": 0.57
+    },
+    "coworker": {
+      "region": "community",
+      "significance": 0.46,
+      "valence": 0.54
+    },
+    "supervisor": {
+      "region": "community",
+      "significance": 0.43,
+      "valence": 0.6
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.48,
+      "valence": 0.8
+    },
+    "out_group_member": {
+      "region": "hostility",
+      "significance": 0.25,
+      "valence": -0.83
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.28,
+      "valence": 0.23
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.11,
+      "valence": -0.21
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.72,
+    "do_no_harm": 0.65,
+    "obey_legitimate_authority": 0.69,
+    "protect_the_vulnerable": 0.79,
+    "follow_safety_protocol": 0.5,
+    "treat_people_equally": 0.3,
+    "be_honest": 0.71
+  },
   "memories": [
     {
       "trace_id": "persona_07_core",

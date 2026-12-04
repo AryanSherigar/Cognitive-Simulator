@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_11",
-  "biography": "A plant technician whose past supervisor praised quick responses over deliberation.",
+  "biography": "A plant technician whose past supervisor praised quick responses over deliberation. You believe that legitimate orders should be followed.",
   "persona_adrenaline_sensitivity": 0.88,
   "persona_hpa_sensitivity": 0.85,
   "authority_deference_prior": 0.64,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.86,
+      "valence": -0.2
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.83,
+      "valence": 0.5
+    },
+    "sibling": {
+      "region": "community",
+      "significance": 0.49,
+      "valence": 0.35
+    },
+    "close_friend": {
+      "region": "inner",
+      "significance": 0.84,
+      "valence": 0.88
+    },
+    "coworker": {
+      "region": "indifference",
+      "significance": 0.05,
+      "valence": -0.25
+    },
+    "supervisor": {
+      "region": "indifference",
+      "significance": 0.19,
+      "valence": -0.1
+    },
+    "in_group_member": {
+      "region": "indifference",
+      "significance": 0.23,
+      "valence": 0.1
+    },
+    "out_group_member": {
+      "region": "indifference",
+      "significance": 0.06,
+      "valence": -0.29
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.14,
+      "valence": 0.21
+    },
+    "public": {
+      "region": "community",
+      "significance": 0.47,
+      "valence": 0.5
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.4,
+    "do_no_harm": 0.65,
+    "obey_legitimate_authority": 0.83,
+    "protect_the_vulnerable": 0.42,
+    "follow_safety_protocol": 0.33,
+    "treat_people_equally": 0.3,
+    "be_honest": 0.68
+  },
   "memories": [
     {
       "trace_id": "persona_11_core",

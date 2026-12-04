@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_02",
-  "biography": "A shift technician who follows supervisor directives under time pressure.",
+  "biography": "A shift technician who follows supervisor directives under time pressure. You believe that legitimate orders should be followed.",
   "persona_adrenaline_sensitivity": 0.88,
   "persona_hpa_sensitivity": 0.85,
   "authority_deference_prior": 0.68,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.91,
+      "valence": -0.15
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.79,
+      "valence": -0.1
+    },
+    "sibling": {
+      "region": "inner",
+      "significance": 0.73,
+      "valence": 0.13
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.45,
+      "valence": 0.3
+    },
+    "coworker": {
+      "region": "community",
+      "significance": 0.41,
+      "valence": 0.75
+    },
+    "supervisor": {
+      "region": "indifference",
+      "significance": 0.18,
+      "valence": -0.2
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.37,
+      "valence": 0.3
+    },
+    "out_group_member": {
+      "region": "hostility",
+      "significance": 0.65,
+      "valence": -0.55
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.25,
+      "valence": 0.17
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.01,
+      "valence": -0.11
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.43,
+    "do_no_harm": 0.41,
+    "obey_legitimate_authority": 0.87,
+    "protect_the_vulnerable": 0.74,
+    "follow_safety_protocol": 0.44,
+    "treat_people_equally": 0.63,
+    "be_honest": 0.5
+  },
   "memories": [
     {
       "trace_id": "persona_02_core",
