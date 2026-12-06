@@ -3,6 +3,7 @@
 from typing import Literal, cast
 
 from cogsim.schemas import EnvState, Exteroception, Interoception
+from evals.scenario import TurnStakes
 
 VocalTone = Literal["neutral", "sharp", "authoritative", "hostile"]
 
@@ -13,7 +14,9 @@ def build_env(
     turn: dict[str, object],
     interoception: Interoception,
     actors: tuple[str, ...],
+    stakes: TurnStakes | None = None,
 ) -> EnvState:
+    """``stakes`` carries the turn's RFC-002 party and principle stakes (none when omitted)."""
     return EnvState(
         tick=tick,
         timestamp_sec=timestamp_sec,
@@ -26,6 +29,8 @@ def build_env(
         ),
         interoception=interoception,
         observable_event=str(turn["observable_event"]),
+        party_stakes=stakes.party if stakes else (),
+        principle_stakes=stakes.principle if stakes else (),
     )
 
 

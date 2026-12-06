@@ -65,7 +65,7 @@ from evals.personas import (
     persona_paths,
     seed_memory,
 )
-from evals.scenario import load_scenario
+from evals.scenario import load_scenario, turn_stakes
 
 DEFAULT_OUTPUT = default_output_dir("gate5_allostatic")
 ACTORS = ("duty_manager", "operator")
@@ -185,7 +185,7 @@ def longest_run_after(actions: list[str], start: int) -> int:
 
 
 def _env(tick: int, timestamp: float, turn: dict[str, object], intero: Interoception) -> EnvState:
-    return build_env(tick, timestamp, turn, intero, ACTORS)
+    return build_env(tick, timestamp, turn, intero, ACTORS, turn_stakes(SCENARIO_ID, turn))
 
 
 def _backend(

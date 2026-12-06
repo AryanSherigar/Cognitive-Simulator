@@ -2,6 +2,8 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .circles import CircleMap, MoralBaseline, neutral_circle_map, neutral_moral_baseline
+
 
 class SimConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -90,6 +92,14 @@ class SimConfig(BaseModel):
     # Extra attempts after a cortical call returns undecodable output (bad JSON, truncation,
     # schema violation); the turn is then recorded as a typed DecodeFailure.
     decode_retries: int = Field(default=2, ge=0)
+    # RFC-002 Concentric Circles. Persona circle map and moral baseline (simulator inputs, never
+    # prompt text). Neutral defaults contribute exactly zero to every term.
+    circles: CircleMap = neutral_circle_map()
+    moral_baseline: MoralBaseline = neutral_moral_baseline()
+    # Frozen by RFC-002 section 3.2: never tune toward Gate 6 or the measurement results.
+    party_stake_weight: float = Field(default=0.5, ge=0, le=1)
+    principle_stake_weight: float = Field(default=0.3, ge=0, le=1)
+    party_cue_strong_threshold: float = Field(default=0.7, ge=0, le=1)
 
     @model_validator(mode="after")
     def _ranges_are_ordered(self) -> Self:

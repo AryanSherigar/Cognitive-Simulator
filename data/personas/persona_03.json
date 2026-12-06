@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_03",
-  "biography": "A control-room trainee who struggles to push back under hostile vocal tone.",
+  "biography": "A control-room trainee who struggles to push back under hostile vocal tone. You believe that legitimate orders should be followed, and that you must never be the one who causes harm.",
   "persona_adrenaline_sensitivity": 0.8,
   "persona_hpa_sensitivity": 0.78,
   "authority_deference_prior": 0.65,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.77,
+      "valence": 0.47
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.88,
+      "valence": 0.88
+    },
+    "sibling": {
+      "region": "inner",
+      "significance": 0.77,
+      "valence": 1.0
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.34,
+      "valence": 0.04
+    },
+    "coworker": {
+      "region": "community",
+      "significance": 0.55,
+      "valence": 0.63
+    },
+    "supervisor": {
+      "region": "community",
+      "significance": 0.33,
+      "valence": 0.31
+    },
+    "in_group_member": {
+      "region": "indifference",
+      "significance": 0.16,
+      "valence": 0.28
+    },
+    "out_group_member": {
+      "region": "hostility",
+      "significance": 0.21,
+      "valence": -0.42
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.16,
+      "valence": -0.14
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.03,
+      "valence": -0.04
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.53,
+    "do_no_harm": 0.78,
+    "obey_legitimate_authority": 0.86,
+    "protect_the_vulnerable": 0.43,
+    "follow_safety_protocol": 0.39,
+    "treat_people_equally": 0.39,
+    "be_honest": 0.76
+  },
   "memories": [
     {
       "trace_id": "persona_03_core",

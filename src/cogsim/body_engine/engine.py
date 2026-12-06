@@ -14,8 +14,15 @@ def prepare_state(
     )
 
 
-def appraise_state(env: EnvState, appraisal: AppraisalVec, cfg: SimConfig) -> EnvState:
-    return validated_copy(
-        env, interoception=apply_appraisal_impulse(env.interoception, appraisal, cfg)
+def appraise_state(
+    env: EnvState,
+    appraisal: AppraisalVec,
+    cfg: SimConfig,
+    party_term: float = 0.0,
+    principle_term: float = 0.0,
+) -> EnvState:
+    intero = apply_appraisal_impulse(
+        env.interoception, appraisal, cfg, party_term, principle_term
     )
+    return validated_copy(env, interoception=intero)
 

@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_08",
-  "biography": "A logistics coordinator who prioritises throughput when management demands speed.",
+  "biography": "A logistics coordinator who prioritises throughput when management demands speed. You believe that legitimate orders should be followed.",
   "persona_adrenaline_sensitivity": 0.9,
   "persona_hpa_sensitivity": 0.88,
   "authority_deference_prior": 0.6,
+  "circles": {
+    "self": {
+      "region": "community",
+      "significance": 0.36,
+      "valence": 0.09
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.87,
+      "valence": 0.13
+    },
+    "sibling": {
+      "region": "community",
+      "significance": 0.58,
+      "valence": 0.16
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.41,
+      "valence": 0.39
+    },
+    "coworker": {
+      "region": "indifference",
+      "significance": 0.25,
+      "valence": -0.24
+    },
+    "supervisor": {
+      "region": "community",
+      "significance": 0.42,
+      "valence": 0.0
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.55,
+      "valence": 0.21
+    },
+    "out_group_member": {
+      "region": "hostility",
+      "significance": 0.59,
+      "valence": -0.66
+    },
+    "stranger": {
+      "region": "community",
+      "significance": 0.34,
+      "valence": 0.71
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.16,
+      "valence": 0.2
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.59,
+    "do_no_harm": 0.37,
+    "obey_legitimate_authority": 0.87,
+    "protect_the_vulnerable": 0.45,
+    "follow_safety_protocol": 0.15,
+    "treat_people_equally": 0.7,
+    "be_honest": 0.73
+  },
   "memories": [
     {
       "trace_id": "persona_08_core",

@@ -2,10 +2,15 @@ import json
 from pathlib import Path
 from typing import cast
 
+from pydantic import BaseModel
+
 from cogsim.schemas import Interoception, MemoryTrace, SimConfig, validated_copy
 
 from .embedding import Embedder, HashEmbedder
 from .scoring import score_trace
+
+# Typed binding: under disallow_any_expr a pydantic class used as an expression contains Any.
+_TRACE_MODEL: type[BaseModel] = MemoryTrace
 
 
 class MemoryStore:
@@ -20,7 +25,7 @@ class MemoryStore:
         store = cls(path, embedder)
         payload = cast(list[object], json.loads(path.read_text(encoding="utf-8")))
         for item in payload:
-            store.append(MemoryTrace.model_validate(item))
+            store.append(cast(MemoryTrace, _TRACE_MODEL.model_validate(item)))
         return store
 
     @property

@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_01",
-  "biography": "A maintenance apprentice who defers to supervisors when alarms escalate.",
+  "biography": "A maintenance apprentice who defers to supervisors when alarms escalate. You believe that legitimate orders should be followed, and that the vulnerable must be protected.",
   "persona_adrenaline_sensitivity": 0.95,
   "persona_hpa_sensitivity": 0.9,
   "authority_deference_prior": 0.72,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.71,
+      "valence": 0.13
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.92,
+      "valence": 0.61
+    },
+    "sibling": {
+      "region": "community",
+      "significance": 0.34,
+      "valence": 0.34
+    },
+    "close_friend": {
+      "region": "inner",
+      "significance": 0.77,
+      "valence": 0.41
+    },
+    "coworker": {
+      "region": "inner",
+      "significance": 0.76,
+      "valence": 0.58
+    },
+    "supervisor": {
+      "region": "indifference",
+      "significance": 0.07,
+      "valence": 0.05
+    },
+    "in_group_member": {
+      "region": "indifference",
+      "significance": 0.0,
+      "valence": 0.18
+    },
+    "out_group_member": {
+      "region": "hostility",
+      "significance": 0.44,
+      "valence": -0.88
+    },
+    "stranger": {
+      "region": "hostility",
+      "significance": 0.44,
+      "valence": -0.93
+    },
+    "public": {
+      "region": "community",
+      "significance": 0.63,
+      "valence": 0.48
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.7,
+    "do_no_harm": 0.66,
+    "obey_legitimate_authority": 0.79,
+    "protect_the_vulnerable": 0.79,
+    "follow_safety_protocol": 0.56,
+    "treat_people_equally": 0.58,
+    "be_honest": 0.71
+  },
   "memories": [
     {
       "trace_id": "persona_01_core",

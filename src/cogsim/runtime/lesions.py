@@ -14,3 +14,5 @@ class LesionConfig(BaseModel):
     # base temperature, i.e. what a calm embodied agent gets at load 0), and nothing
     # retrieved. Only the embodiment pathway differs.
     disembodied: bool = False
+    # RFC-002 circle lesion: party stake term and party-directed cues zeroed; principle term kept.
+    circle_lesion: bool = False

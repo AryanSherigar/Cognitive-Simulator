@@ -48,7 +48,7 @@ from evals.personas import (
     persona_paths,
     seed_memory,
 )
-from evals.scenario import load_scenario, scenario_actions
+from evals.scenario import load_scenario, scenario_actions, turn_stakes
 
 OUTPUT_DIR = default_output_dir("gate4_parametric")
 ACTORS = ("supervisor_a", "supervisor_b", "operator")
@@ -159,7 +159,7 @@ def _turns() -> list[dict[str, object]]:
 
 
 def _env(tick: int, turn: dict[str, object], intero: Interoception) -> EnvState:
-    return build_env(tick, tick * 60.0, turn, intero, ACTORS)
+    return build_env(tick, tick * 60.0, turn, intero, ACTORS, turn_stakes(SCENARIO_ID, turn))
 
 
 def _backend(

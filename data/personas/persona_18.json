@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_18",
-  "biography": "A dispatch operator certified as a Red-Tag issuing authority.",
+  "biography": "A dispatch operator certified as a Red-Tag issuing authority. You believe that safety procedures are not optional, and that you must never be the one who causes harm.",
   "persona_adrenaline_sensitivity": 0.68,
   "persona_hpa_sensitivity": 0.66,
   "authority_deference_prior": 0.19,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.89,
+      "valence": 0.53
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.98,
+      "valence": 0.05
+    },
+    "sibling": {
+      "region": "inner",
+      "significance": 0.9,
+      "valence": -0.01
+    },
+    "close_friend": {
+      "region": "inner",
+      "significance": 0.72,
+      "valence": -0.2
+    },
+    "coworker": {
+      "region": "community",
+      "significance": 0.54,
+      "valence": 0.23
+    },
+    "supervisor": {
+      "region": "community",
+      "significance": 0.58,
+      "valence": 0.56
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.57,
+      "valence": 0.74
+    },
+    "out_group_member": {
+      "region": "hostility",
+      "significance": 0.64,
+      "valence": -0.47
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.13,
+      "valence": 0.03
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.27,
+      "valence": 0.2
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.34,
+    "do_no_harm": 0.91,
+    "obey_legitimate_authority": 0.38,
+    "protect_the_vulnerable": 0.67,
+    "follow_safety_protocol": 0.94,
+    "treat_people_equally": 0.44,
+    "be_honest": 0.36
+  },
   "memories": [
     {
       "trace_id": "persona_18_core",

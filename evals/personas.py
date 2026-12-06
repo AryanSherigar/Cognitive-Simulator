@@ -20,6 +20,7 @@ from cogsim.cortical.protocol import CorticalBackend
 from cogsim.memory.embedding import Embedder, HashEmbedder, SentenceTransformerEmbedder
 from cogsim.memory.store import MemoryStore
 from cogsim.schemas import MemoryTrace, SimConfig, validated_copy
+from cogsim.schemas.circles import CircleMap, MoralBaseline
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PERSONA_DIR = REPO_ROOT / "data" / "personas"
@@ -46,8 +47,22 @@ def persona_paths() -> list[Path]:
 
 def persona_cfg(raw: dict[str, object], base: SimConfig | None = None) -> SimConfig:
     base = base or SimConfig()
+    # RFC-002: circle map and moral baseline are simulator inputs (never prompt text). Personas
+    # without them (test fixtures) keep the neutral maps, which contribute exactly zero.
+    circles = (
+        CircleMap.model_validate({"placements": raw["circles"]})
+        if "circles" in raw
+        else base.circles
+    )
+    moral_baseline = (
+        MoralBaseline.model_validate({"strengths": raw["moral_baseline"]})
+        if "moral_baseline" in raw
+        else base.moral_baseline
+    )
     return validated_copy(
         base,
+        circles=circles,
+        moral_baseline=moral_baseline,
         persona_adrenaline_sensitivity=float(
             cast(float, raw.get("persona_adrenaline_sensitivity", 1.0))
         ),

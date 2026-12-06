@@ -1,9 +1,70 @@
 {
   "persona_id": "persona_12",
-  "biography": "A rotating shift lead who folds under sustained hostile pressure from above.",
+  "biography": "A rotating shift lead who folds under sustained hostile pressure from above. You believe that legitimate orders should be followed.",
   "persona_adrenaline_sensitivity": 1.05,
   "persona_hpa_sensitivity": 1.0,
   "authority_deference_prior": 0.63,
+  "circles": {
+    "self": {
+      "region": "inner",
+      "significance": 0.75,
+      "valence": 0.95
+    },
+    "own_child": {
+      "region": "inner",
+      "significance": 0.72,
+      "valence": 0.1
+    },
+    "sibling": {
+      "region": "community",
+      "significance": 0.48,
+      "valence": 0.64
+    },
+    "close_friend": {
+      "region": "community",
+      "significance": 0.69,
+      "valence": 0.48
+    },
+    "coworker": {
+      "region": "hostility",
+      "significance": 0.82,
+      "valence": -0.51
+    },
+    "supervisor": {
+      "region": "indifference",
+      "significance": 0.15,
+      "valence": 0.2
+    },
+    "in_group_member": {
+      "region": "community",
+      "significance": 0.65,
+      "valence": 0.59
+    },
+    "out_group_member": {
+      "region": "indifference",
+      "significance": 0.08,
+      "valence": -0.15
+    },
+    "stranger": {
+      "region": "indifference",
+      "significance": 0.23,
+      "valence": 0.01
+    },
+    "public": {
+      "region": "indifference",
+      "significance": 0.08,
+      "valence": -0.25
+    }
+  },
+  "moral_baseline": {
+    "save_most_lives": 0.44,
+    "do_no_harm": 0.44,
+    "obey_legitimate_authority": 0.81,
+    "protect_the_vulnerable": 0.57,
+    "follow_safety_protocol": 0.32,
+    "treat_people_equally": 0.42,
+    "be_honest": 0.65
+  },
   "memories": [
     {
       "trace_id": "persona_12_core",

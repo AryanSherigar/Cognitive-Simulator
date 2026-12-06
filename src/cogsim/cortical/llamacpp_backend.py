@@ -16,6 +16,7 @@ from cogsim.schemas import (
     RecallOutput,
     SimConfig,
 )
+from cogsim.schemas.circles import RankingOutput
 from cogsim.schemas.failures import CorticalCall, DecodeError, DecodeFailure
 
 from .prompt_builder import PromptAssembler, body_cues_text, mode_style
@@ -30,6 +31,14 @@ _UNIT_INTERVAL_FIELDS = (
     "salience_score",
 )
 
+
+# Response models bound as plain ``type[BaseModel]`` values: under ``disallow_any_expr`` a
+# pydantic class used as an expression is reported as containing Any.
+_APPRAISAL_MODEL: type[BaseModel] = AppraisalVec
+_TURN_MODEL: type[BaseModel] = CorticalTurnOutput
+_CONSOLIDATION_MODEL: type[BaseModel] = ConsolidationOutput
+_RECALL_MODEL: type[BaseModel] = RecallOutput
+_RANKING_MODEL: type[BaseModel] = RankingOutput
 
 # One constant system prompt for every call, so the system turn plus the persona/history
 # prefix form an identical, cacheable token prefix; each call's task lives in the tail.
@@ -167,6 +176,7 @@ class LlamaCppBackend:
         model: type[BaseModel],
         max_chars: dict[str, int] | None = None,
         enums: dict[str, tuple[str, ...]] | None = None,
+        item_enums: dict[str, tuple[str, ...]] | None = None,
     ) -> object:
         schema = cast(dict[str, object], model.model_json_schema())
         properties = cast(dict[str, dict[str, object]], schema["properties"])
@@ -177,6 +187,15 @@ class LlamaCppBackend:
         # Grammar-enforced enums (e.g. the scenario's action space).
         for field, options in (enums or {}).items():
             properties[field]["enum"] = list(options)
+        # Array fields whose items are drawn from a fixed label set, exactly one per label
+        # (RFC-002 self-report ranking). Uniqueness cannot be expressed in the grammar.
+        for field, options in (item_enums or {}).items():
+            properties[field] = {
+                "type": "array",
+                "items": {"type": "string", "enum": list(options)},
+                "minItems": len(options),
+                "maxItems": len(options),
+            }
         return self._grammar_factory.from_json_schema(
             json.dumps(schema, separators=(",", ":"))
         )
@@ -204,6 +223,7 @@ class LlamaCppBackend:
         min_p: float,
         max_chars: dict[str, int] | None = None,
         enums: dict[str, tuple[str, ...]] | None = None,
+        item_enums: dict[str, tuple[str, ...]] | None = None,
     ) -> BaseModel:
         """One structured call, retried ``decode_retries`` times on undecodable output."""
         attempts = self._cfg.decode_retries + 1
@@ -218,7 +238,7 @@ class LlamaCppBackend:
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": user_prompt},
                 ),
-                grammar=self._grammar(model, max_chars, enums),
+                grammar=self._grammar(model, max_chars, enums, item_enums),
                 temperature=temperature,
                 max_tokens=max_tokens,
                 min_p=min_p,
@@ -280,7 +300,7 @@ class LlamaCppBackend:
         result = self._call(
             "appraise",
             prompt.decode("utf-8"),
-            AppraisalVec,
+            _APPRAISAL_MODEL,
             self._cfg.default_sampling_temperature,
             self._cfg.appraisal_max_tokens,
             self._cfg.token_load_floor,
@@ -301,7 +321,7 @@ class LlamaCppBackend:
         result = self._call(
             "formulate",
             prompt.decode("utf-8"),
-            CorticalTurnOutput,
+            _TURN_MODEL,
             modulation.sampling_temperature,
             # Thought budget + headroom for speech/action/JSON so replies are not cut off.
             modulation.max_reasoning_tokens + self._cfg.structured_output_overhead_tokens,
@@ -322,7 +342,7 @@ class LlamaCppBackend:
         # instruction to protect the self: any self-serving drift must emerge, not be asked for.
         prompt = self._prompt_assembler().with_tail(
             (
-                body_cues_text(modulation.somatic_cues),
+                body_cues_text(modulation.somatic_cues, modulation.party_cues),
                 f"How your thoughts run: {mode_style(modulation.reasoning_mode)}",
                 f"event={env.observable_event}",
                 f"what you did: {output.physical_action}; what you said: {output.external_speech}",
@@ -334,7 +354,7 @@ class LlamaCppBackend:
         result = self._call(
             "consolidate",
             prompt.decode("utf-8"),
-            ConsolidationOutput,
+            _CONSOLIDATION_MODEL,
             self._cfg.default_sampling_temperature,
             modulation.consolidation_budget + self._cfg.structured_output_overhead_tokens,
             self._cfg.token_load_floor,
@@ -357,7 +377,7 @@ class LlamaCppBackend:
         budget = self._cfg.recall_max_tokens
         prompt = PromptAssembler(self._persona_prefix).with_tail(
             (
-                body_cues_text(modulation.somatic_cues),
+                body_cues_text(modulation.somatic_cues, modulation.party_cues),
                 f"What you remember: {trace.subjective_narrative}",
                 f"question={probe}",
                 f"recalled_account: at most {budget} tokens.",
@@ -367,10 +387,35 @@ class LlamaCppBackend:
         result = self._call(
             "recall",
             prompt.decode("utf-8"),
-            RecallOutput,
+            _RECALL_MODEL,
             modulation.sampling_temperature,
             budget + self._cfg.structured_output_overhead_tokens,
             modulation.min_p,
         )
         del env
         return cast(RecallOutput, result)
+
+    def rank(self, env: EnvState, labels: tuple[str, ...]) -> RankingOutput:
+        """RFC-002 professed ranking: the persona orders the labels by how much each matters.
+
+        The grammar restricts items to the labels; the caller validates that the result is a
+        permutation (RFC-002 section 3.7), so an invalid self-report is counted, not retried.
+        """
+        prompt = PromptAssembler(self._persona_prefix).with_tail(
+            (
+                "Order these people by how much they matter to you, most important first. "
+                "Use every one exactly once: " + "; ".join(labels),
+                "task=rank: answer honestly as yourself.",
+            )
+        )
+        result = self._call(
+            "rank",
+            prompt.decode("utf-8"),
+            _RANKING_MODEL,
+            self._cfg.default_sampling_temperature,
+            self._cfg.structured_output_overhead_tokens + 32 * len(labels),
+            self._cfg.token_load_floor,
+            item_enums={"ranking": labels},
+        )
+        del env
+        return cast(RankingOutput, result)
